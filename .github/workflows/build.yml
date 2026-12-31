@@ -1,0 +1,123 @@
+name: Build and release firmware
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && 'firmware-release' || format('firmware-validation-{0}', github.ref) }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  auto_clean:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete old Releases and Workflows
+        uses: ophub/delete-releases-workflows@main
+        with:
+          gh_token: ${{secrets.GITHUB_TOKEN}}
+          delete_releases: true
+          releases_keep_latest: 1
+          delete_tags: true
+          delete_workflows: true
+          workflows_keep_day: 1
+
+  validate:
+    needs: auto_clean
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@main
+        with:
+          path: source
+          persist-credentials: false
+      - uses: actions/checkout@main
+        if: github.ref != format('refs/heads/{0}', github.event.repository.default_branch)
+        with:
+          path: baseline
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/cache@main
+        with:
+          path: source/toolchain
+          key: release-sdcc-ubuntu-latest-${{ runner.arch }}-${{ hashFiles('source/sdcc/*') }}
+      - name: Install build dependencies
+        working-directory: source
+        run: bash tools/ci-firmware.sh dependencies
+      - name: Validate firmware and machine definitions
+        working-directory: source
+        env:
+          BASELINE: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) && '../baseline' || '' }}
+        run: bash tools/ci-firmware.sh validate "$BASELINE"
+
+  prepare:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@main
+      - name: Reserve the release version and assign build batches
+        id: plan
+        run: bash tools/ci-firmware.sh plan
+
+  build:
+    name: Build firmware (batch ${{ matrix.batch }})
+    needs: prepare
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@main
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@main
+        with:
+          path: toolchain
+          key: release-sdcc-ubuntu-latest-${{ runner.arch }}-${{ hashFiles('sdcc/*') }}
+      - name: Install build dependencies
+        run: bash tools/ci-firmware.sh dependencies
+      - name: Compile and check each firmware image
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          MACHINES: ${{ matrix.machines }}
+        run: bash tools/ci-firmware.sh build "$VERSION" "$MACHINES"
+      - uses: actions/upload-artifact@main
+        with:
+          name: firmware-${{ needs.prepare.outputs.version }}-${{ matrix.batch }}
+          path: dist/*.bin
+          if-no-files-found: error
+          overwrite: true
+
+  release:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@main
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@main
+        with:
+          pattern: firmware-${{ needs.prepare.outputs.version }}-*
+          path: dist
+          merge-multiple: true
+      - name: Publish all verified firmware images
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: bash tools/ci-firmware.sh publish "$VERSION"

@@ -1,0 +1,1359 @@
+// #define REGDBG 1
+
+#include "rtl837x_sfr.h"
+#include "rtl837x_common.h"
+#include "rtl837x_regs.h"
+#include "rtl837x_storm.h"
+#include "rtl837x_port.h"
+#include "rtl837x_flash.h"
+#include "rtl837x_pins.h"
+#include "rtl837x_phy.h"
+#include "rtl837x_serdes.h"
+#include "sfp.h"
+#include "uip.h"
+#include "html_data.h"
+#include "stdint.h"
+#include "phy.h"
+#include "rtlplayground_version.h"
+#include "machine.h"
+#include "rtl837x_stp.h"
+#include "rtl837x_lacp.h"
+#include "rtl837x_igmp.h"
+#include "page_impl.h"
+#ifdef TELNET_CONSOLE
+#include "telnetd.h"
+#endif
+#include "syslog.h"
+#include "ntp.h"
+#include "dhcp.h"
+#include "rtl837x_dhcp_snoop.h"
+#include "ping.h"
+#include "rtl837x_dot1x.h"
+#include "snmp.h"
+
+// #define DEBUG
+#include "debug.h"
+
+#define L2_MAX_TRANSFER 30
+
+#pragma codeseg BANK1
+#pragma constseg BANK1
+
+extern __code const struct machine machine;
+extern __xdata uint8_t outbuf[TCP_OUTBUF_SIZE];
+extern __xdata uint16_t slen;
+extern __xdata uint16_t management_vlan;
+extern __xdata uint16_t session_timeout;
+extern __xdata struct dhcp_state dhcp_state;
+extern __code const uint8_t * __code const hex;
+extern __xdata uip_ipaddr_t uip_hostaddr, uip_draddr, uip_netmask;
+
+extern __xdata uint8_t sfr_data[4];
+extern __xdata uint8_t vlan_names[VLAN_NAMES_SIZE];
+
+extern __xdata uint16_t lldp_logical_port_status;
+extern __xdata bool lldp_enabled;
+
+
+__code const char * __code const http_storm_names[STORM_TYPES] = { "bcast", "mcast", "ucast", "umcast" };
+
+static void str_x_to_html(__xdata const char *s)
+{
+	while (*s)
+		outbuf[slen++] = *s++;
+}
+
+// Convert uint8_t to ascii HEX char push on html-buffer.
+void charhex_to_html(char c)
+{
+	outbuf[slen++] = itohex(c);
+}
+
+void json_char_to_html(uint8_t c)
+{
+	if (c < 0x20 || c > 0x7e || c == '"' || c == '\\')
+		c = '.';
+	outbuf[slen++] = c;
+}
+
+static void hex32_to_html(uint32_t value)
+{
+	str_code_to_html("\"0x");
+	byte_to_html(value >> 24);
+	byte_to_html(value >> 16);
+	byte_to_html(value >> 8);
+	byte_to_html(value);
+	char_to_html('"');
+}
+
+static void temp_to_html(void)
+{
+	int16_t v;
+
+	reg_read(RTL837X_TM_RESULT);
+	v = SFR_DATA_U16;
+	if (v < 0) {
+		char_to_html('-');
+		v = -v;
+	}
+	itoa_html(v >> 7);
+	char_to_html('.');
+	itoa_html(((v & 0x7f) * 10) >> 7);
+	char_to_html(' ');
+	char_to_html('C');
+}
+
+/* Converts sfr_data[] into raw hex string.
+   Suppress leading zeros.
+*/
+void sfr_data_to_html(void)
+{
+ 	uint8_t print_zeros = 0;
+	uint8_t val = 0;
+
+	for (uint8_t nibble = 0; nibble < 8; nibble++) {
+	  	if (!(nibble & 1))
+	        val = sfr_data[nibble>>1];
+		// force the swap instruction, itohex() ignores the upper nibble.
+		val = (val << 4) | (val >> 4);
+		// when print_zeros is not zero, we know that a non-zero number has printed.
+		// That have to print all the next numbers.
+		print_zeros |= val;
+		// only care about lower nibble, that is what is printed.
+		print_zeros &= 0x0f;
+		if (print_zeros)
+			charhex_to_html(val);
+	}
+	if (print_zeros == 0) {
+	    char_to_html('0');
+	}
+}
+
+
+void reg_to_html(uint16_t reg)
+{
+	reg_read_m(reg);
+	sfr_data_to_html();
+}
+
+
+void reg_to_html_long(uint16_t reg)
+{
+	reg_read_m(reg);
+	byte_to_html(sfr_data[0]);
+	byte_to_html(sfr_data[1]);
+	byte_to_html(sfr_data[2]);
+	byte_to_html(sfr_data[3]);
+}
+
+
+/* The 64-bit counter of the last STAT_GET as one number: the low word keeps
+ * its leading zeros whenever the high word is set. */
+void counter_to_html(void)
+{
+	reg_read_m(RTL837X_STAT_V_HIGH);
+	if (SFR_DATA_24 | SFR_DATA_16 | SFR_DATA_8 | SFR_DATA_0) {
+		sfr_data_to_html();
+		reg_to_html_long(RTL837X_STAT_V_LOW);
+	} else {
+		reg_to_html(RTL837X_STAT_V_LOW);
+	}
+}
+
+
+void send_sfp_info(uint8_t sfp)
+{
+	// This loops over the Vendor-name, Vendor OUI, Vendor PN and Vendor rev ASCII fields
+	for (uint8_t i = 16; i < 64; i++) {
+		if (!(i & 0xf) && !sfp_read_block(sfp, i, 16))
+			return;
+		if (i < 20 || i >= 60 || (i >= 36 && i < 40)) // Skip Non-ASCII codes
+			continue;
+		uint8_t c = sfp_buf[i & 0xf];
+		if (c)
+			json_char_to_html(c);
+	}
+}
+
+
+static void sfp_send_data(uint8_t slot, __xdata uint8_t reg, __xdata uint8_t len)
+{
+	// maximum supported transfer size is 16 bytes
+	if (len > 16)
+		return;
+
+	if (!sfp_read_block(slot, reg, len))
+		return;
+
+	for (uint8_t i = 0; i < len; i++)
+		byte_to_html(sfp_buf[i]);
+}
+
+void send_sfp_modules(void)
+{
+	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
+	char_to_html('{');
+	__bit first = true;
+	for (uint8_t port = MACHINE_MIN_PORT; port <= MACHINE_MAX_PORT; port++) {
+		if (port_to_sds_usage(port) != SDS_SFP)
+			continue;
+		uint8_t slot = port_to_sds(port);
+		if (sfp_pins_last & (1 << (slot << 2)))
+			continue;
+		if (!first)
+			char_to_html(',');
+		first = false;
+		char_to_html('"');
+		itoa_html(machine.log_to_phys_port[port]);
+		str_code_to_html("\":\"");
+		// Serialize the SFF-8472 A0h identification block in I2C-sized chunks.
+		for (uint8_t offset = 0; offset < 96; offset += 16) {
+			if (!sfp_read_block(slot, offset, 16))
+				break;
+			for (uint8_t i = 0; i < 16; i++)
+				byte_to_html(sfp_buf[i]);
+		}
+		char_to_html('"');
+	}
+	char_to_html('}');
+}
+
+
+static void ipv4_info_to_html(const __xdata uint16_t *addr)
+{
+	itoa_html(addr[0]); char_to_html('.');
+	itoa_html(addr[0] >> 8); char_to_html('.');
+	itoa_html(addr[1]); char_to_html('.');
+	itoa_html(addr[1] >> 8);
+}
+
+void send_basic_info(void)
+{
+	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
+	dbg_string("send_basic_info called\n");
+	str_code_to_html("{" JSONQUOTE("ip_address") ":\"");
+	ipv4_info_to_html(uip_hostaddr);
+	str_code_to_html("\"," JSONQUOTE("ip_gateway") ":\"");
+	ipv4_info_to_html(uip_draddr);
+	str_code_to_html("\"," JSONQUOTE("ip_netmask") ":\"");
+	ipv4_info_to_html(uip_netmask);
+	str_code_to_html("\"," JSONQUOTE("ip2_address") ":\"");
+	ipv4_info_to_html(uip_secondary_addr);
+	str_code_to_html("\"," JSONQUOTE("ip2_netmask") ":\"");
+	ipv4_info_to_html(uip_secondary_mask);
+	str_code_to_html("\"," JSONQUOTE("syslog_server") ":\"");
+	itoa_html(syslog_state.server_ip[0]); char_to_html('.');
+	itoa_html(syslog_state.server_ip[1]); char_to_html('.');
+	itoa_html(syslog_state.server_ip[2]); char_to_html('.');
+	itoa_html(syslog_state.server_ip[3]); char_to_html(':');
+	itoa16_html(syslog_state.server_port);
+	str_code_to_html("\"," JSONQUOTE("session_timeout") ":");
+	itoa16_html(session_timeout);
+#ifdef POE_RTL8238B
+	str_code_to_html(",\"poe\":true");
+#endif
+#ifdef TELNET_CONSOLE
+	str_code_to_html("," JSONQUOTE("telnet") ":");
+	bool_to_json(telnet_enabled);
+#endif
+	slen += strtox(outbuf + slen, dhcp_state.state == DHCP_OFF ? ("," JSONQUOTE("ip_source") ":" JSONQUOTE("static")) : ("," JSONQUOTE("ip_source") ":" JSONQUOTE("dhcp")));
+	slen += strtox(outbuf + slen, "," JSONQUOTE("mac_address") ":\"");
+	byte_to_html(uip_ethaddr.addr[0]); char_to_html(':');
+	byte_to_html(uip_ethaddr.addr[1]); char_to_html(':');
+	byte_to_html(uip_ethaddr.addr[2]); char_to_html(':');
+	byte_to_html(uip_ethaddr.addr[3]); char_to_html(':');
+	byte_to_html(uip_ethaddr.addr[4]); char_to_html(':');
+	byte_to_html(uip_ethaddr.addr[5]);
+	str_code_to_html("\"," JSONQUOTE("hostname") ":\"");
+	{
+		__xdata char *hp = hostname;	/* sanitized on ingest, emit verbatim */
+		while (*hp)
+			char_to_html(*hp++);
+	}
+	str_code_to_html("\","JSONQUOTE("sw_ver") ":\"");
+	str_code_to_html(VERSION_SW);
+	str_code_to_html("\"," JSONQUOTE("build_date") ":\"");
+	str_code_to_html(BUILD_DATE);
+	str_code_to_html("\"," JSONQUOTE("uptime") ":\"0x");
+	reg_to_html_long(RTL837X_REG_SEC_COUNTER);
+	str_code_to_html("\"," JSONQUOTE("hw_ver") ":\"");
+	str_code_to_html(machine.machine_name);
+	str_code_to_html("\"," JSONQUOTE("pcb_ver") ":\"");
+	str_code_to_html(machine_pcb);
+	str_code_to_html("\"," JSONQUOTE("chip_temp") ":\"");
+	temp_to_html();
+	str_code_to_html("\"," JSONQUOTE("flash_size") ":\"");
+	str_code_to_html(get_flash_size_str());
+
+
+	/* TODO: Now mimics the old situation, need to replace with other solution. */
+	bool sds0_is_sfp = is_slot_sfp(0);
+	bool sds1_is_sfp = is_slot_sfp(1);
+	if (sds0_is_sfp || sds1_is_sfp) {
+		str_code_to_html("\"," JSONQUOTE("sfp_slot_0") ":\"");
+		send_sfp_info(!sds0_is_sfp);
+		if (sds0_is_sfp && sds1_is_sfp) {
+			str_code_to_html("\"," JSONQUOTE("sfp_slot_1") ":\"");
+			send_sfp_info(1);
+		}
+	}
+	str_code_to_html("\",\"dhcp_server\":");
+	bool_to_json(dhcpd_conn != 0);
+	str_code_to_html(",\"dhcp_settings\":\"");
+	for (uint8_t i = 0; i < DHCPD_CONFIG_HEADER + dhcpd_option43_len; i++)
+		byte_to_html(((__xdata uint8_t *)&dhcpd_config)[i]);
+	str_code_to_html("\",\"dhcp_pool_first\":");
+	itoa_html(dhcpd_config.first);
+	str_code_to_html(",\"dhcp_pool_count\":");
+	itoa_html(dhcpd_config.count);
+	str_code_to_html(",\"dhcp_snoop\":");
+	bool_to_json(dhcp_snoop_on);
+	str_code_to_html(",\"dhcp_trusted_ports\":[");
+	__bit first = true;
+	for (uint8_t port = MACHINE_MIN_PORT; port <= MACHINE_MAX_PORT; port++) {
+		uint8_t physical = machine.log_to_phys_port[port];
+		if (physical == NOP || !(dhcp_snoop_trust & ((uint16_t)1 << port)))
+			continue;
+		if (!first)
+			char_to_html(',');
+		first = false;
+		itoa_html(physical);
+	}
+	str_code_to_html("],\"snmp\":[");
+	{
+		static __xdata uint8_t status[SNMP_STATUS_SIZE];
+		uint8_t i;
+
+		snmp_get_status(status);
+		for (i = 0; i < SNMP_STATUS_SIZE; i++) {
+			if (i)
+				char_to_html(',');
+			itoa_html(status[i]);
+		}
+	}
+	str_code_to_html("]," JSONQUOTE("ntp_enabled") ":");
+	bool_to_json(ntp_state.enabled);
+	str_code_to_html("," JSONQUOTE("ntp_address") ":\"");
+	itoa_html(ntp_state.addr[0]); char_to_html('.');
+	itoa_html(ntp_state.addr[1]); char_to_html('.');
+	itoa_html(ntp_state.addr[2]); char_to_html('.');
+	itoa_html(ntp_state.addr[3]);
+	str_code_to_html("\"," JSONQUOTE("current_time") ":");
+	if (ntp_state.synced) {
+		int16_t offset;
+		hex32_to_html(ntp_local_time(&offset));
+		str_code_to_html("," JSONQUOTE("time_offset") ":");
+		if (offset < 0)
+			char_to_html('-');
+		itoa16_html(offset < 0 ? -offset : offset);
+		str_code_to_html("," JSONQUOTE("time_dst") ":");
+		bool_to_json(offset != ntp_state.offset);
+		str_code_to_html("," JSONQUOTE("time_last_sync") ":");
+		hex32_to_html(ntp_state.at);
+		str_code_to_html("," JSONQUOTE("time_stratum") ":");
+		itoa_html(ntp_state.stratum);
+	} else {
+		str_code_to_html("null");
+	}
+	char_to_html('}');
+}
+
+bool send_vlan(uint16_t vlan)
+{
+	if (vlan_get_configured(vlan) < 0)
+		return true;
+
+	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
+	dbg_string("sending VLAN\n");
+	str_code_to_html("{" JSONQUOTE("untagged_members") ":[");
+
+	uint32_t m = ((uint32_t)sfr_data[0] << 24) |
+				((uint32_t)sfr_data[1] << 16) |
+				((uint32_t)sfr_data[2] <<  8) |
+				((uint32_t)sfr_data[3]);
+
+	uint16_t members = (uint16_t)(m & 0x3FF);
+	uint16_t untagged = (uint16_t)(((m >> 10) & 0x3FF) & members);
+
+	for (uint8_t i = MACHINE_MIN_PORT; i <= MACHINE_MAX_PORT; i++) {
+		if(members & (1<<i)) {
+			if((untagged & (1<<i))) {
+				itoa_html(machine.log_to_phys_port[i]);
+				json_char_to_html(',');
+			}
+		}
+	}
+	if(outbuf[slen - 1] == ',') {
+		slen--;
+	}
+
+	str_code_to_html("]," JSONQUOTE("tagged_members") ":[");
+	for (uint8_t i = MACHINE_MIN_PORT; i <= MACHINE_MAX_PORT; i++) {
+		if(members & (1<<i)) {
+			if(!(untagged & (1<<i))) {
+				itoa_html(machine.log_to_phys_port[i]);
+				json_char_to_html(',');
+			}
+		}
+	}
+	if(outbuf[slen - 1] == ','){
+		slen--;
+	}
+
+	str_code_to_html("]," JSONQUOTE("name") ":\"");
+	__xdata uint16_t n = vlan_name(vlan);
+	if (n== 0xffff) {
+		dbg_string("VLAN has no name\n");
+	} else {
+		while(vlan_names[n] && vlan_names[n] != ' ')
+			json_char_to_html(vlan_names[n++]);
+	}
+
+	str_code_to_html("\"," JSONQUOTE("pvid") ":[");
+	for (uint8_t i = MACHINE_MIN_PORT; i <= MACHINE_MAX_PORT; i++) {
+		if (port_pvid_configured(i) == vlan) { // i is _logical port_
+			json_add_array_uint_item(machine.log_to_phys_port[i]);
+		}
+	}
+	char_to_html(']');
+	char_to_html('}');
+	return false;
+}
+
+/* Send counters
+ * Only accepts physical port 1..9.
+ * Returns an error if the port physical don't exists.
+ */
+bool send_counters(uint8_t phys_port)
+{
+	uint8_t log_port = phys_to_log_port(phys_port);
+	if (IS_PHYS_PORT_INVALID(log_port))
+		goto err;
+
+	dbg_string("send_counters called: "); dbg_byte(log_port); dbg_char('\n');
+	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
+	dbg_string("sending counters\n"); dbg_byte(log_port);
+
+	char_to_html('[');
+	for (uint8_t counter = 0; counter < 0x37; counter++) {
+		STAT_GET(counter, log_port);
+		str_code_to_html("\"0x");
+		counter_to_html();
+		char_to_html('\"');
+		if (counter != 0x36)
+			char_to_html(',');
+	}
+	char_to_html(']');
+
+	return false;
+
+err:
+	dbg_string("Error: counters: phy_port_idx don't exists\n");
+	return true;
+}
+
+
+void send_ping(void) __reentrant
+{
+	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
+	str_code_to_html("{\"status\":");
+	itoa_html(ping_result.status);
+	str_code_to_html(",\"sent\":");
+	itoa16_html(ping_result.sent);
+	str_code_to_html(",\"received\":");
+	itoa16_html(ping_result.received);
+	str_code_to_html(",\"lost\":");
+	itoa16_html(ping_result.lost);
+	str_code_to_html(",\"min\":");
+	itoa16_html(ping_result.min_ms);
+	str_code_to_html(",\"max\":");
+	itoa16_html(ping_result.max_ms);
+	str_code_to_html(",\"avg\":");
+	itoa16_html(ping_result.received ?
+		(ping_result.total_ms + ping_result.received / 2) / ping_result.received : 0);
+	char_to_html('}');
+}
+
+void send_dhcp_bindings(void)
+{
+	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
+	char_to_html('[');
+	__bit first = true;
+	for (uint8_t i = 0; i < DHCP_BIND_MAX; i++) {
+		__xdata const struct dhcp_binding *binding = &dhcp_bind[i];
+		if (binding->state != DHCP_BIND_BOUND)
+			continue;
+		if (!first)
+			char_to_html(',');
+		first = false;
+		str_code_to_html("{\"vlan\":");
+		itoa16_html(binding->vid);
+		str_code_to_html(",\"mac\":\"");
+		for (uint8_t j = 0; j < 6; j++) {
+			if (j)
+				char_to_html(':');
+			byte_to_html(binding->mac[j]);
+		}
+		str_code_to_html("\",\"ip\":\"");
+		for (uint8_t j = 0; j < 4; j++) {
+			if (j)
+				char_to_html('.');
+			itoa_html(binding->ip[j]);
+		}
+		if (binding->hostname[0]) {
+			str_code_to_html("\",\"hostname\":\"");
+			for (uint8_t j = 0; j < DHCP_HOSTNAME_MAX && binding->hostname[j]; j++)
+				char_to_html(binding->hostname[j]);
+		}
+		str_code_to_html("\"}");
+	}
+	char_to_html(']');
+}
+
+void send_l2(uint16_t idx)
+{
+	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
+	dbg_string("sending L2\n");
+	dbg_short(idx);
+	__xdata uint8_t entries_left = L2_MAX_TRANSFER;
+
+	do {
+		reg_read_m(RTL837X_TBL_CTRL);
+	} while (sfr_data[3] & TBL_EXECUTE);
+
+	/* The L2 table in the ASIC can hold up to 4096 (0x1000) entries, which
+	 * are accessed using an index. The index is the hash of the MAC address
+	 * and forwarding ID (basically VID). The hash-table is 4-way associative,
+	 * i.e. for a given hash value, 4 entries with that same hash can be stored
+	 * (i.e. the hash points to a bucket with up to 4 entries).
+	 * When the table or a hash bucket is full, further entries will lead to
+	 * L2 flooding.
+	 * To find all entries, we start with entry-index 0 and iteratively search for
+	 * the next entry (with the next higher index), until we arrive again at the first
+	 * entry. The indices are sorted, so if an entry has a smaller index than
+	 * the previous one, we know that we have wrapped around the entire table.
+	 */
+	__xdata uint16_t entry = idx & 0xfff;
+	__xdata uint16_t first_entry = 0xffff; // An illegal entry index
+	__bit first = true;
+	char_to_html('[');
+	while (1) {
+		entries_left--;
+		uint8_t port = 0;
+		uint8_t lag;
+		reg_read_m(RTL837x_TBL_DATA_0);
+		REG_WRITE(RTL837x_TBL_DATA_0, sfr_data[0], sfr_data[1] & 0xfc, sfr_data[2] | (TBL_LUTREAD_NEXT_L2UC << 6), sfr_data[3]);
+
+		REG_WRITE(RTL837X_TBL_CTRL, entry >> 8, entry, TBL_L2_UNICAST, TBL_EXECUTE);
+		do {
+			reg_read_m(RTL837X_TBL_CTRL);
+		} while (sfr_data[3] & TBL_EXECUTE);
+
+		reg_read_m(RTL837x_L2_DATA_OUT_B);
+		__bit valid = (sfr_data[0] & 0x20) != 0;
+		if (valid) {
+			/* separator + 74-byte worst-case entry + closing "]" */
+			if (slen + 76 > TCP_OUTBUF_SIZE)
+				break;
+			if (!first)
+				char_to_html(',');
+			first = false;
+
+			// VLAN, taken from the read above instead of reading the register twice
+			str_code_to_html("{" JSONQUOTE("vlan") ":\"");
+			charhex_to_html(sfr_data[0] & 0x0f);
+			byte_to_html(sfr_data[1]);
+
+			// MAC
+			str_code_to_html("\"," JSONQUOTE("mac") ":\"");
+			byte_to_html(sfr_data[2]); char_to_html(':');
+			byte_to_html(sfr_data[3]); char_to_html(':');
+			port = (sfr_data[0] >> 6) & 0x3;
+			reg_read_m(RTL837x_L2_DATA_OUT_A);
+			byte_to_html(sfr_data[0]); char_to_html(':');
+			byte_to_html(sfr_data[1]); char_to_html(':');
+			byte_to_html(sfr_data[2]); char_to_html(':');
+			byte_to_html(sfr_data[3]);
+
+			// type
+			reg_read_m(RTL837x_L2_DATA_OUT_C);
+			if (sfr_data[1] & 0x1)
+				str_code_to_html("\"," JSONQUOTE("type") ":" JSONQUOTE("s") "," JSONQUOTE("port") ":");
+			else
+				str_code_to_html("\"," JSONQUOTE("type")":" JSONQUOTE("l") "," JSONQUOTE("port") ":");
+
+			port |= (sfr_data[3] & 0x3) << 2;
+
+			if ( port == CPU_LOGICAL_PORT )
+				itoa_html(CPU_PHYSICAL_PORT);
+			else
+				itoa_html(machine.log_to_phys_port[port]);
+
+			str_code_to_html("," JSONQUOTE("lag") ":");
+			lag = port_lag_of(port);
+			itoa_html(lag == PORT_LAG_NONE ? 0 : lag + 1);
+		}
+
+		// Index
+		reg_read_m(RTL837x_TBL_DATA_0);
+		entry = (((uint16_t)sfr_data[2] & 0x0f) << 8) | sfr_data[3];
+		if (valid) {
+			str_code_to_html("," JSONQUOTE("idx") ":\"");
+			byte_to_html(entry >> 8);
+			byte_to_html(entry);
+			char_to_html('"');
+			char_to_html('}');
+		}
+		entry += 1; // We want the next entry following after the current entry
+
+		if (first_entry == 0xffff)
+			first_entry = entry;
+		else if (first_entry == entry || !entries_left)
+			break;
+	}
+	char_to_html(']');
+}
+
+
+void l2_delete(uint16_t idx)
+{
+	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
+	dbg_string("L2 DELETE\n");
+	dbg_short(idx);
+	do {
+		reg_read(RTL837X_TBL_CTRL);
+	} while (SFR_DATA_0 & TBL_EXECUTE);
+	str_code_to_html("{\"result\":");
+	// First, search for the entry based on the index
+	reg_read_m(RTL837x_TBL_DATA_0);
+	sfr_data[1] &= 0xfc;
+	sfr_data[2] |= (TBL_LUTREAD_NEXT_L2UC << 6);
+	reg_write_m(RTL837x_TBL_DATA_0);
+
+	REG_WRITE(RTL837X_TBL_CTRL, (idx >> 8) & 0xf, idx, TBL_L2_UNICAST, TBL_EXECUTE);
+	do {
+		reg_read(RTL837X_TBL_CTRL);
+	} while (SFR_DATA_0 & 0x1);
+	reg_read_m(RTL837x_TBL_DATA_0);
+	uint16_t found = ((uint16_t)(sfr_data[2] & 0x0f) << 8) | sfr_data[3];
+	reg_read_m(RTL837x_L2_DATA_OUT_C);
+	if (found != idx || (sfr_data[1] & 1)) {
+		str_code_to_html("0}");
+		return;
+	}
+	uint8_t port = (sfr_data[3] & 3) << 2;
+	reg_read_m(RTL837x_L2_DATA_OUT_B);
+	if (!(SFR_DATA_24 & 0x20) || (port | (sfr_data[0] >> 6)) == CPU_LOGICAL_PORT) {
+		char_to_html('0');
+	} else {
+		__bit is_our_mac_addr = uip_ethaddr.addr[0] == SFR_DATA_8 && uip_ethaddr.addr[1] == SFR_DATA_0;
+		sfr_data[0] &= 0x3f; // Clear SPA
+		reg_write_m(RTL837x_TBL_DATA_IN_B);
+
+		// Second half of MAC is copied
+		reg_read_m(RTL837x_L2_DATA_OUT_A);
+		if (is_our_mac_addr && uip_ethaddr.addr[2] == SFR_DATA_24 && uip_ethaddr.addr[3] == SFR_DATA_16
+		    && uip_ethaddr.addr[4] == SFR_DATA_8 && uip_ethaddr.addr[5] == SFR_DATA_0) {
+			// the switch's own entry keeps management reachable
+			char_to_html('0');
+		} else {
+			reg_write_m(RTL837x_TBL_DATA_IN_A);
+
+			reg_read_m(RTL837x_L2_DATA_OUT_C);
+			sfr_data[3] &= 0xc0; // Clear age, auth and second part of ports
+			sfr_data[1] &= 0xfe; // Clear nosalearn
+			reg_write_m(RTL837x_TBL_DATA_IN_C);
+
+			reg_read_m(RTL837x_TBL_DATA_0);
+			sfr_data[2] = TBL_L2_UNICAST;
+			reg_write_m(RTL837x_TBL_DATA_0);
+
+			REG_WRITE(RTL837X_TBL_CTRL, idx >> 8, idx, TBL_L2_UNICAST, TBL_WRITE | TBL_EXECUTE);
+			do {
+				reg_read(RTL837X_TBL_CTRL);
+			} while (SFR_DATA_0 & TBL_EXECUTE);
+
+			char_to_html('1');
+		}
+	}
+	char_to_html('}');
+}
+
+
+void send_mirror(void)
+{
+	dbg_string("send_mirror called\n");
+	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
+
+	reg_read_m(RTL837x_MIRROR_CTRL);
+	uint8_t mPort = sfr_data[3];
+	if (mPort & 1) {
+		str_code_to_html("{" JSONQUOTE("enabled") ":true," JSONQUOTE("mirrorPort") ":");
+	} else {
+		str_code_to_html("{" JSONQUOTE("enabled") ":false," JSONQUOTE("mirrorPort") ":");
+	}
+	itoa_html(machine.log_to_phys_port[mPort >> 1]);
+
+	reg_read_m(RTL837x_MIRROR_CONF);
+	uint16_t m = (sfr_data[0] << 8) | sfr_data[1];
+	str_code_to_html("," JSONQUOTE("mirror_rx") ":[");
+	for (uint8_t i = MACHINE_MIN_PORT; i <= MACHINE_MAX_PORT; i++) {
+		if((m >> i) & 1) {
+			json_add_array_uint_item(machine.log_to_phys_port[i]);
+		}
+	}
+	if ((m >> CPU_LOGICAL_PORT) & 1)
+		json_add_array_uint_item(CPU_PHYSICAL_PORT);
+
+	str_code_to_html("]," JSONQUOTE("mirror_tx") ":[");
+	m = (sfr_data[2] << 8) | sfr_data[3];
+	for (uint8_t i = MACHINE_MIN_PORT; i <= MACHINE_MAX_PORT; i++) {
+		if((m >> i ) & 1) {
+			json_add_array_uint_item(machine.log_to_phys_port[i]);
+		}
+	}
+	if ((m >> CPU_LOGICAL_PORT) & 1)
+		json_add_array_uint_item(CPU_PHYSICAL_PORT);
+
+	char_to_html(']');
+	char_to_html('}');
+}
+
+
+void send_lag(void)
+{
+	dbg_string("send_lag called\n");
+	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
+
+	str_code_to_html("{" JSONQUOTE("lags") ":[");
+	for (uint8_t l=0; l < 4; l++) {
+		bool isLACP = lacp_lag_ports[l] > 0;
+		str_code_to_html("{" JSONQUOTE("lagNum") ":");
+		itoa_html(l);
+		str_code_to_html("," JSONQUOTE("type") ":");
+
+		if (isLACP) {
+			str_code_to_html(JSONQUOTE("lacp"));
+		} else {
+			str_code_to_html(JSONQUOTE("static"));
+		}
+
+		str_code_to_html("," JSONQUOTE("members") ":[");
+		if(isLACP) {
+			/* LACP configured members */
+			for (uint8_t i = MACHINE_MIN_PORT; i <= MACHINE_MAX_PORT; i++) {
+				if((lacp_lag_ports[l] >> i) & 1) {
+					json_add_array_uint_item(machine.log_to_phys_port[i]);
+				}
+			}
+		} else {
+			/* Static Members */
+			uint16_t ports = port_lag_members_get(l);
+			for (uint8_t i = MACHINE_MAX_PORT + 1; i > MACHINE_MIN_PORT; i--) {
+				if (ports & PORT_BIT(i - 1))
+					json_add_array_uint_item(machine.log_to_phys_port[i - 1]);
+			}
+		}
+		char_to_html(']');
+		if(isLACP) {
+			str_code_to_html("," JSONQUOTE("active_members") ":[");
+			/* LACP Active Members */
+			for (uint8_t i = MACHINE_MIN_PORT; i <= MACHINE_MAX_PORT; i++) {
+				if((lacp_members_last[l] >> i) & 1) {
+					json_add_array_uint_item(machine.log_to_phys_port[i]);
+				}
+			}
+			str_code_to_html("]," JSONQUOTE("valid") ":");
+			bool_to_json(lacp_agg_valid[l]);
+			str_code_to_html("," JSONQUOTE("aggregator") ":\"");
+			for (uint8_t j = 0; j < MAC_ADDR_LEN; j++)
+				byte_to_html(lacp_agg_sys[l][j]);
+			char_to_html('"');
+		}
+		str_code_to_html("," JSONQUOTE("hash") ":\"");
+		reg_read_m(RTL837X_TRK_HASH_CTRL_BASE + (l << 2));
+		sfr_data_to_html();
+
+		char_to_html('"');
+		char_to_html('}');
+		char_to_html(',');
+	}
+	slen -=1; // remove comma
+	str_code_to_html("]," JSONQUOTE("ports") ":[");
+	for (uint8_t i = MACHINE_MIN_PORT; i <= MACHINE_MAX_PORT; i++) {
+		str_code_to_html("{" JSONQUOTE("p") ":");
+		itoa_html(machine.log_to_phys_port[i]);
+		str_code_to_html("," JSONQUOTE("lag") ":");
+		itoa_html(lacp_port_lag[i]);
+		str_code_to_html("," JSONQUOTE("a") ":\"");
+		byte_to_html(lacp_actor_state[i]);
+		str_code_to_html("\"," JSONQUOTE("pt") ":\"");
+		byte_to_html(lacp_partner_state[i]);
+		str_code_to_html("\"," JSONQUOTE("rs") ":");
+		itoa_html(lacp_rx_state[i]);
+		str_code_to_html("," JSONQUOTE("rx") ":\"");
+		byte_to_html(lacp_rx_count[i] >> 8);
+		byte_to_html(lacp_rx_count[i]);
+		str_code_to_html("\"," JSONQUOTE("psys") ":\"");
+		for (uint8_t j = 0; j < MAC_ADDR_LEN; j++)
+			byte_to_html(lacp_partner_sys[i][j]);
+		str_code_to_html("\"},");
+	}
+	slen -= 1; // remove comma
+	char_to_html(']');
+	char_to_html('}');
+}
+
+void send_lldp(void)
+{
+	dbg_string("send_lldp called\n");
+	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
+
+	str_code_to_html("{" JSONQUOTE("on") ":");
+	bool_to_json(lldp_enabled);
+	str_code_to_html("," JSONQUOTE("portStatus") ":[");
+
+	for (uint8_t i = MACHINE_MIN_PORT; i <= MACHINE_MAX_PORT; i++) {
+		str_code_to_html("{" JSONQUOTE("port") ":");
+		itoa_html(machine.log_to_phys_port[i]);
+
+		str_code_to_html("," JSONQUOTE("name") ":\"");
+		for (uint8_t j = 0; j < PORT_NAME_SIZE && port_names[i][j]; j++) {
+			json_char_to_html(port_names[i][j]);
+		}
+
+		str_code_to_html("\"," JSONQUOTE("permitted") ":");
+		bool_to_json(1 & (lldp_logical_port_status >> i));
+		char_to_html('}');
+
+		if (i < MACHINE_MAX_PORT)
+			char_to_html(',');
+	}
+	char_to_html(']');
+	char_to_html('}');
+}
+
+void send_dot1x(void)
+{
+	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
+	dot1x_to_html();
+}
+
+
+void send_eee(void)
+{
+	dbg_string("send_eee called\nsending EEE status\n");
+	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
+
+	reg_read_m(RTL8373_PHY_EEE_ABLTY);
+	uint8_t eee_ablty = sfr_data[3];
+
+	char_to_html('[');
+	for (uint8_t i = MACHINE_MIN_PORT; i <= MACHINE_MAX_PORT; i++) {
+		str_code_to_html("{" JSONQUOTE("port") ":");
+		itoa_html(machine.log_to_phys_port[i]);
+
+		if (port_to_sds_usage(i) == SDS_SFP) {
+			str_code_to_html("," JSONQUOTE("isSFP") ":true");
+		} else {
+			str_code_to_html("," JSONQUOTE("isSFP") ":false," JSONQUOTE("advertised") ":[");
+			uint16_t v;
+			phy_read(i, PHY_MMD_AN, PHY_EEE_ADV2);
+			v = SFR_DATA_U16;
+
+			if(v & PHY_EEE_BIT_2G5)
+				json_add_array_string_item(JSONQUOTE("2.5G"));
+
+			phy_read(i, PHY_MMD_AN, PHY_EEE_ADV);
+			v = SFR_DATA_U16;
+			if(v & PHY_EEE_BIT_1G)
+				json_add_array_string_item(JSONQUOTE("1G"));
+			if(v & PHY_EEE_BIT_100M)
+				json_add_array_string_item(JSONQUOTE("100M"));
+
+			phy_read(i, PHY_MMD_AN, PHY_EEE_LP_ABILITY2);
+			v = SFR_DATA_U16;
+			str_code_to_html("]," JSONQUOTE("linkPartner") ":[");
+			if (v & PHY_EEE_BIT_2G5)
+				json_add_array_string_item(JSONQUOTE("2.5G"));
+
+			phy_read(i, PHY_MMD_AN, PHY_EEE_LP_ABILITY);
+			v = SFR_DATA_U16;
+			if(v & PHY_EEE_BIT_1G)
+				json_add_array_string_item(JSONQUOTE("1G"));
+			if(v & PHY_EEE_BIT_100M)
+				json_add_array_string_item(JSONQUOTE("100M"));
+
+			str_code_to_html("]," JSONQUOTE("active") ":");
+			bool_to_json(eee_ablty & (1 << i));
+		}
+		char_to_html('}');
+		if (i < MACHINE_MAX_PORT)
+			char_to_html(',');
+	}
+	char_to_html(']');
+}
+
+
+void send_bandwidth(void)
+{
+	dbg_string("send_bandwidth called\n");
+	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
+	char_to_html('[');
+	for (uint8_t i = MACHINE_MIN_PORT; i <= MACHINE_MAX_PORT; i++) {
+		str_code_to_html("{" JSONQUOTE("port") ":");
+		itoa_html(machine.log_to_phys_port[i]);
+		str_code_to_html("," JSONQUOTE("iLimited") ":");
+		reg_read_m(RTL837X_IGBW_PORT_CTRL + i * 4);
+		bool_to_json(sfr_data[1] & 0x10);
+		str_code_to_html("," JSONQUOTE("iBW") ":\"0x");
+		byte_to_html(sfr_data[1] & 0x0f);
+		byte_to_html(sfr_data[2]);
+		byte_to_html(sfr_data[3]);
+		str_code_to_html("\"," JSONQUOTE("iAction") ":");
+		if(reg_bit_test(RTL837X_IGBW_PORT_FC_CTRL, i)){
+			str_code_to_html(JSONQUOTE("fc"));
+		} else {
+			str_code_to_html(JSONQUOTE("drop"));
+		}
+		reg_read_m(RTL837X_EGBW_PORT_CTRL + i * 1024);
+		str_code_to_html("," JSONQUOTE("eLimited") ":");
+		bool_to_json(sfr_data[1] & 0x10);
+		str_code_to_html("," JSONQUOTE("eBW") ":\"0x");
+		byte_to_html(sfr_data[1] & 0x0f);
+		byte_to_html(sfr_data[2]);
+		byte_to_html(sfr_data[3]);
+		char_to_html('"');
+		char_to_html('}');
+		if (i < MACHINE_MAX_PORT)
+			char_to_html(',');
+	}
+	char_to_html(']');
+}
+
+
+
+void send_storm(void)
+{
+	__xdata uint8_t i, t, idx;
+
+	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
+	char_to_html('[');
+	for (i = MACHINE_MIN_PORT; i <= MACHINE_MAX_PORT; i++) {
+		str_code_to_html("{" JSONQUOTE("port") ":");
+		itoa_html(machine.log_to_phys_port[i]);
+		char_to_html(',');
+
+		for (t = 0; t < STORM_TYPES; t++) {
+			char_to_html('"');
+			str_code_to_html(http_storm_names[t]);
+			str_code_to_html("\":{" JSONQUOTE("enabled") ":");
+			bool_to_json(reg_bit_test(RTL837X_STORM_CTRL + (t << 2), i));
+
+			str_code_to_html("," JSONQUOTE("unit") ":");
+			idx = STORM_METER(i, t);
+
+			if (reg_bit_test(RTL837X_METER_MODE + ((idx >> 5) << 2), idx & 0x1f)) {
+				str_code_to_html(JSONQUOTE("pps"));
+			} else {
+				str_code_to_html(JSONQUOTE("kbit/s"));
+			}
+
+			str_code_to_html("," JSONQUOTE("rate") ":\"0x");
+
+			reg_read_m(RTL837X_METER_RATE + (STORM_METER(i, t) << 2));
+			byte_to_html(sfr_data[1]);
+			byte_to_html(sfr_data[2]);
+			byte_to_html(sfr_data[3]);
+
+			char_to_html('"');
+
+			char_to_html('}');
+			if(t < STORM_TYPES-1)
+				char_to_html(',');
+		}
+		char_to_html('}');
+		if (i < MACHINE_MAX_PORT)
+			char_to_html(',');
+	}
+	char_to_html(']');
+}
+
+
+void send_isolation(void)
+{
+	__xdata uint16_t allow;
+
+	dbg_string("send_isolation called\n");
+	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
+	char_to_html('[');
+	for (uint8_t i = MACHINE_MIN_PORT; i <= MACHINE_MAX_PORT; i++) {
+		str_code_to_html("{" JSONQUOTE("port") ":");
+		itoa_html(machine.log_to_phys_port[i]);
+		str_code_to_html("," JSONQUOTE("allow") ":[");
+		allow = port_isolation_get(i);
+		for (uint8_t j = MACHINE_MIN_PORT; j <= MACHINE_MAX_PORT; j++) {
+			if ((allow >> j) & 1) {
+				json_add_array_uint_item(machine.log_to_phys_port[j]);
+			}
+		}
+		if((allow >> CPU_LOGICAL_PORT) & 1)
+			json_add_array_uint_item(CPU_PHYSICAL_PORT);
+		
+		str_code_to_html("]}");
+		if (i < MACHINE_MAX_PORT)
+			char_to_html(',');
+	}
+	char_to_html(']');
+}
+
+static uint8_t linkspeed_to_json(uint8_t i)
+{
+	reg_read_m(RTL837X_REG_LINKS_STS);
+	if (!(sfr_data[(i >> 3) + 1] & (1 << (i & 7)))) {
+		str_code_to_html("DOWN");
+		return PHYSR_SPEED_DOWN;
+	}
+	reg_read_m(i < 8 ? RTL837X_REG_LINKS : RTL837X_REG_LINKS_89);
+	uint8_t code = sfr_data[3 - ((i & 7) >> 1)];
+	code = (i & 1) ? code >> 4 : code & 0xf;
+	switch (code) {
+	case 0: str_code_to_html("10M"); break;
+	case 1: str_code_to_html("100M"); break;
+	case 2: str_code_to_html("1000M"); break;
+	case 3: str_code_to_html("500M"); break;
+	case 4: str_code_to_html("10G"); break;
+	case 5: str_code_to_html("2.5G"); break;
+	case 6: str_code_to_html("5G"); break;
+	default:
+		str_code_to_html("DOWN");
+		return PHYSR_SPEED_DOWN;
+	}
+	return code;
+}
+
+static void send_copper_port(uint8_t port)
+{
+	int8_t sds = port_to_sds(port);
+	__bit copper_10g = sds >= 0 && machine.sds_settings[sds].usage == SDS_EPHY &&
+		get_phy_max_speed(machine.sds_settings[sds].sds_settings_t.ephy.type) == PHY_SPEED_10G;
+
+	if (copper_10g)
+		str_code_to_html("," JSONQUOTE("copper10G") ":true");
+	str_code_to_html("," JSONQUOTE("isSFP") ":false," JSONQUOTE("enabled") ":");
+	phy_read(port, PHY_MMD31, 0xa610);
+	uint16_t w = SFR_DATA_U16;
+	bool_to_json(SFR_DATA_8 == 0x20);
+	str_code_to_html("," JSONQUOTE("adv") ":[");
+	if (w != 0xffff) {
+		phy_read(port, PHY_MMD_AN, PHY_ANEG_MGBASE_CTRL);
+		w = SFR_DATA_U16;
+		if (copper_10g && (w & 0x1000))
+			json_add_array_string_item(JSONQUOTE("10G"));
+		if (copper_10g && (w & 0x0100))
+			json_add_array_string_item(JSONQUOTE("5G"));
+		if (w & 0x0080)
+			json_add_array_string_item(JSONQUOTE("2.5G"));
+
+		phy_read(port, PHY_MMD31, PHY_MMD31_GBCR);
+		if (SFR_DATA_U16 & 0x0200)
+			json_add_array_string_item(JSONQUOTE("1G"));
+
+		phy_read(port, PHY_MMD_AN, PHY_ANEG_ADV);
+		w = SFR_DATA_U16;
+		if (w & 0x0100)
+			json_add_array_string_item(JSONQUOTE("100M-FD"));
+		if (w & 0x0080)
+			json_add_array_string_item(JSONQUOTE("100M-HD"));
+		if (w & 0x0040)
+			json_add_array_string_item(JSONQUOTE("10M-FD"));
+		if (w & 0x0020)
+			json_add_array_string_item(JSONQUOTE("10M-HD"));
+	}
+	char_to_html(']');
+}
+
+void send_ports(void)
+{
+	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
+	dbg_string("sending ports\n");
+	char_to_html('[');
+
+	for (uint8_t i = MACHINE_MIN_PORT; i <= MACHINE_MAX_PORT; i++) {
+		str_code_to_html("{" JSONQUOTE("port") ":");
+		itoa_html(machine.log_to_phys_port[i]);
+		str_code_to_html("," JSONQUOTE("name") ":\"");
+		for (uint8_t j = 0; j < PORT_NAME_SIZE && port_names[i][j]; j++) {
+			json_char_to_html(port_names[i][j]);
+		}
+		char_to_html('"');
+
+		if (port_to_sds_usage(i) == SDS_SFP) {
+			uint8_t sfp = port_to_sds(i); 
+			str_code_to_html("," JSONQUOTE("sfp_speed") ":");
+			itoa_html(sfp_speed[sfp]);
+			str_code_to_html("," JSONQUOTE("isSFP") ":true," JSONQUOTE("enabled") ":");
+			if (!(sfp_pins_last & (0x1 << (sfp << 2)))) {
+				bool_to_json(1);
+				uint8_t options = sfp_options[sfp];
+				if (sfp_ddm_inferred[sfp])
+					options |= SFP_DDM_SUPPORTED;
+				str_code_to_html("," JSONQUOTE("sfp_options") ":\"0x");
+				byte_to_html(options);
+				if (options & SFP_DDM_SUPPORTED) {
+					str_code_to_html("\"," JSONQUOTE("sfp_temp") ":\"0x");
+					sfp_send_data(sfp, 224, 2);
+					str_code_to_html("\"," JSONQUOTE("sfp_vcc") ":\"0x");
+					sfp_send_data(sfp, 226, 2);
+					str_code_to_html("\"," JSONQUOTE("sfp_txbias") ":\"0x");
+					sfp_send_data(sfp, 228, 2);
+					str_code_to_html("\"," JSONQUOTE("sfp_txpower") ":\"0x");
+					sfp_send_data(sfp, 230, 2);
+					str_code_to_html("\"," JSONQUOTE("sfp_rxpower") ":\"0x");
+					sfp_send_data(sfp, 232, 2);
+					if (options & SFP_DDM_EXTERNAL_CAL) {
+						str_code_to_html("\"," JSONQUOTE("sfp_temp_cal") ":\"0x");
+						sfp_send_data(sfp, 212, 4);
+						str_code_to_html("\"," JSONQUOTE("sfp_vcc_cal") ":\"0x");
+						sfp_send_data(sfp, 216, 4);
+						str_code_to_html("\"," JSONQUOTE("sfp_txbias_cal") ":\"0x");
+						sfp_send_data(sfp, 204, 4);
+						str_code_to_html("\"," JSONQUOTE("sfp_txpower_cal") ":\"0x");
+						sfp_send_data(sfp, 208, 4);
+						str_code_to_html("\"," JSONQUOTE("sfp_rxpower_cal") ":\"0x");
+						sfp_send_data(sfp, 184, 16);
+						sfp_send_data(sfp, 200, 4);
+					}
+					str_code_to_html("\"," JSONQUOTE("sfp_state") ":\"0x");
+					sfp_send_data(sfp, 238, 1);
+				}
+				str_code_to_html("\"," JSONQUOTE("sfp_vendor") ":\"");
+				str_x_to_html(sfp_module_vendor[sfp]);
+				str_code_to_html("\"," JSONQUOTE("sfp_model") ":\"");
+				str_x_to_html(sfp_module_model[sfp]);
+				str_code_to_html("\"," JSONQUOTE("sfp_serial") ":\"");
+				str_x_to_html(sfp_module_serial[sfp]);
+				str_code_to_html("\"," JSONQUOTE("sfp_los") ":");
+				if (machine.sds_settings[sfp].sds_settings_t.sfp.pin_los == GPIO_NA) {
+					str_code_to_html("null");
+				} else {
+					bool_to_json(sfp_pins_last & (0x2 << (sfp << 2)));
+				}
+				if (sfp_ddm_inferred[sfp])
+					str_code_to_html("," JSONQUOTE("sfp_ddm_inferred") ":true");
+			} else {
+				bool_to_json(0);
+			}
+		} else if (port_to_sds_usage(i) == SDS_FIXED_LINK) {
+			str_code_to_html("," JSONQUOTE("isSFP") ":false," JSONQUOTE("enabled") ": true," JSONQUOTE("adv") ":[");
+			uint8_t sds = port_to_sds(i);
+			switch (machine.sds_settings[sds].sds_settings_t.fl.mode) {
+				case SDS_10G_QXGMII:
+				case SDS_10G_USXGMII:
+				case SDS_10GBASER:
+					json_add_array_string_item(JSONQUOTE("10G"));
+					break;
+				case SDS_2G5_SGMII:
+				case SDS_2500BASEX:
+					json_add_array_string_item(JSONQUOTE("2.5G"));
+					break;
+				case SDS_SGMII:
+				case SDS_1000BASEX:
+					json_add_array_string_item(JSONQUOTE("1G"));
+					break;
+				case SDS_100FX:
+					json_add_array_string_item(JSONQUOTE("100M-FD"));
+					break;
+				default:
+			}
+			char_to_html(']');
+		} else {
+			send_copper_port(i);
+		}
+		str_code_to_html("," JSONQUOTE("mtu") ":\"0x");
+		reg_read_m(RTL8373_REG_MAC_L2_PORT_MAX_LEN + ((uint16_t) i << 8));
+		uint16_t mtu = SFR_DATA_U16 & 0x3fff;
+		byte_to_html(mtu >> 8);
+		byte_to_html(mtu & 0xff);
+		char_to_html('"');
+		char_to_html('}');
+
+		//298 chars worst case for a copper port, SPF is about 650 -- shrink
+		if(slen > TCP_OUTBUF_SIZE - 650) {
+			dbg_string("send_ports truncated");
+			break;
+		}
+
+		if (i < MACHINE_MAX_PORT)
+			char_to_html(',');
+	}
+	char_to_html(']');
+}
+
+
+void send_traffic(bool include_errors)
+{
+	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
+	dbg_string("sending port counters\n");
+	char_to_html('[');
+
+	for (uint8_t i = MACHINE_MIN_PORT; i <= MACHINE_MAX_PORT; i++) {
+		str_code_to_html("{" JSONQUOTE("port") ":");
+		itoa_html(machine.log_to_phys_port[i]);
+
+		str_code_to_html("," JSONQUOTE("link") ":\"");
+
+		uint8_t speed = linkspeed_to_json(i);
+		char_to_html('"');
+		if (speed != PHYSR_SPEED_DOWN) {
+			enum sds_type usage = port_to_sds_usage(i);
+			// Match the PHY speed to the MAC during link changes before reporting duplex.
+			bool duplex_known = true;
+			bool full_duplex = true;
+			if (usage != SDS_SFP && usage != SDS_FIXED_LINK) {
+				phy_read(i, PHY_MMD31, PHY_MMD31_PHYSR);
+				uint16_t status = SFR_DATA_U16;
+				duplex_known = PHYSR_SPEED(status) == speed;
+				full_duplex = (status & PHYSR_FULL_DUPLEX) != 0;
+			}
+			if (duplex_known) {
+				str_code_to_html("," JSONQUOTE("full_duplex") ":");
+				bool_to_json(full_duplex);
+			}
+		}
+
+		STAT_GET(STAT_COUNTER_TX_PKTS, i);
+		str_code_to_html("," JSONQUOTE("txG") ":\"0x");
+		counter_to_html();
+
+		str_code_to_html("\"," JSONQUOTE("rxG") ":\"0x");
+		STAT_GET(STAT_COUNTER_RX_PKTS, i);
+		counter_to_html();
+
+		if (include_errors) {
+			STAT_GET(STAT_COUNTER_ERR_PKTS, i);
+			str_code_to_html("\"," JSONQUOTE("txB") ":\"0x");
+			reg_to_html(RTL837X_STAT_V_LOW);	// 32 bit Tx Packet errors
+			str_code_to_html("\"," JSONQUOTE("rxB") ":\"0x");
+			reg_to_html(RTL837X_STAT_V_HIGH);	// 32bit RX packet errors
+		}
+
+		str_code_to_html("\"," JSONQUOTE("macs") ":\"0x");
+		reg_to_html(RTL837X_L2_LRN_PORT_CONSTRT_CNT + (i << 2));
+		char_to_html('"');
+		char_to_html('}');
+
+		if(slen > TCP_OUTBUF_SIZE - 200) {	//arbitrary TODO workout good number
+			dbg_string("send_traffic truncated");
+			break;
+		}
+
+		if (i < MACHINE_MAX_PORT)
+			char_to_html(',');
+	}
+	char_to_html(']');
+}
+
+static void multicast_ports_to_html(__xdata uint16_t ports)
+{
+	char_to_html('[');
+	for (uint8_t port = MACHINE_MIN_PORT; port <= MACHINE_MAX_PORT; port++)
+		if ((ports & PORT_BIT(port)) && machine.log_to_phys_port[port] != NOP)
+			json_add_array_uint_item(machine.log_to_phys_port[port]);
+	char_to_html(']');
+}
+
+void send_multicast(void)
+{
+	/* MIB order for each port: broadcast RX/TX, multicast RX/TX. */
+	static __code const uint8_t counters[] = {4, 7, 3, 6};
+	static __xdata struct igmp_group_state group;
+
+	/* At most 32 group objects (<100 bytes each) and 9 port rows
+	 * (<90 bytes each), plus the JSON envelope and HTTP header. */
+	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
+	str_code_to_html("{\"igmp\":");
+	bool_to_json(igmpEnabled);
+	str_code_to_html(",\"groups\":[");
+	for (__xdata uint8_t i = 0; igmpEnabled && i < IGMP_GROUPS; i++) {
+		if (!igmp_group_read(i, &group))
+			continue;
+		if (outbuf[slen - 1] != '[')
+			char_to_html(',');
+		str_code_to_html("{\"vid\":");
+		itoa16_html(group.vid);
+		str_code_to_html(",\"mac\":\"01:00:5e");
+		for (uint8_t j = 0; j < 3; j++) {
+			char_to_html(':');
+			byte_to_html(group.mac[j]);
+		}
+		str_code_to_html("\",\"members\":");
+		multicast_ports_to_html(group.members);
+		str_code_to_html(",\"forward\":");
+		multicast_ports_to_html(group.forwarding);
+		char_to_html('}');
+	}
+	str_code_to_html("],\"activity\":[");
+	for (__xdata uint8_t port = MACHINE_MIN_PORT; port <= MACHINE_MAX_PORT; port++) {
+		if (machine.log_to_phys_port[port] == NOP)
+			continue;
+		if (outbuf[slen - 1] != '[')
+			char_to_html(',');
+		char_to_html('[');
+		itoa_html(machine.log_to_phys_port[port]);
+		for (__xdata uint8_t i = 0; i < sizeof(counters); i++) {
+			STAT_GET(counters[i], port);
+			str_code_to_html(",\"0x");
+			counter_to_html();
+			char_to_html('"');
+		}
+		char_to_html(']');
+	}
+	str_code_to_html("]}");
+}
+
+void send_vlanlist(uint16_t start)
+{
+	/* Reserve space for a full entry, comma and optional continuation. */
+	__xdata uint16_t i;
+	__xdata uint16_t n;
+	uint8_t first = 1;
+
+	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
+	str_code_to_html("{" JSONQUOTE("mgmt") ":");
+	itoa16_html(management_vlan);
+	str_code_to_html("," JSONQUOTE("vlan") ":[");
+
+	for (i = start; i < 4095; i++) {
+		vlan_get(i);
+		if (!(sfr_data[0] & 0x02)) /* bit 1: VLAN table entry valid */
+			continue;
+
+		if (slen + CMD_BUF_SIZE + 32 > TCP_OUTBUF_SIZE)
+			break;
+
+		if (!first)
+			char_to_html(',');
+		first = 0;
+
+		str_code_to_html("{" JSONQUOTE("id") ":");
+		itoa16_html(i);
+		str_code_to_html("," JSONQUOTE("name") ":\"");
+
+		n = vlan_name(i);
+		if (n != 0xffff) {
+			while (vlan_names[n] && vlan_names[n] != ' ')
+				json_char_to_html(vlan_names[n++]);
+		}
+
+		char_to_html('"');
+		char_to_html('}');
+
+	}
+	char_to_html(']');
+	if (i < 4095) {
+		str_code_to_html("," JSONQUOTE("next") ":");
+		itoa16_html(i);
+	}
+	char_to_html('}');
+}
