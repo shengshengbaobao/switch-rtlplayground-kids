@@ -182,14 +182,99 @@ function applyTheme() {
 systemTheme.addEventListener("change", applyTheme);
 applyTheme();
 </script>
+<style id="kids-login">
+/* =========================================================
+   幼儿园童趣双主题 v2 · 登录页
+   亮：🌈 彩虹糖果屋   暗：🌙 晚安星空屋
+   ========================================================= */
+:root[data-theme="oat"]:not(#_){
+  --bg:#FFF6DF!important; --panel:#FFFFFF!important; --panel2:#FFF1CC!important; --bd:#F5C64F!important;
+  --fg:#3D2B1F!important; --fg2:#8A6B4F!important; --ac:#FF6B6B!important; --acfg:#FFFFFF!important; --bad:#FF4D5A!important;
+  --c1:#FF8FAB!important; --c2:#FFD93D!important; --c3:#5ED46A!important; --c4:#FFD93D!important; --c5:#B79CFF!important;
+  color-scheme:light!important;
+}
+:root[data-theme="night"]:not(#_){
+  --bg:#19226B!important; --panel:#27338C!important; --panel2:#3442AB!important; --bd:#7180F5!important;
+  --fg:#FFF8E7!important; --fg2:#C9D3FF!important; --ac:#FFD93D!important; --acfg:#2B1E5C!important; --bad:#FF8291!important;
+  --c1:#FF8FB1!important; --c2:#7CE7FF!important; --c3:#FFE066!important; --c4:#FFD93D!important; --c5:#B79CFF!important;
+  color-scheme:dark!important;
+}
+:root[data-theme="oat"]:not(#_) body{
+  background-color:#FFF6DF!important;
+  background-image:
+    radial-gradient(circle,rgba(255,143,171,.32) 0 8px,transparent 9px),
+    radial-gradient(circle,rgba(77,163,255,.26) 0 6px,transparent 7px),
+    radial-gradient(circle,rgba(255,217,61,.36) 0 5px,transparent 6px),
+    linear-gradient(160deg,#FFF9E8 0%,#FFF1D2 42%,#FFEFF3 72%,#E9F4FF 100%)!important;
+  background-size:230px 230px,230px 230px,230px 230px,100% 100%!important;
+  background-position:0 0,115px 115px,58px 172px,0 0!important;
+  background-attachment:fixed!important;
+}
+:root[data-theme="night"]:not(#_) body{
+  background-color:#19226B!important;
+  background-image:
+    radial-gradient(circle,rgba(255,224,102,.9) 0 2.4px,transparent 3px),
+    radial-gradient(circle,rgba(255,143,177,.8) 0 2.2px,transparent 2.8px),
+    radial-gradient(circle,rgba(124,231,255,.8) 0 2px,transparent 2.6px),
+    linear-gradient(168deg,#2A3796 0%,#1D2880 34%,#182168 66%,#141C5C 100%)!important;
+  background-size:170px 170px,210px 210px,250px 250px,100% 100%!important;
+  background-position:0 0,70px 100px,140px 40px,0 0!important;
+  background-attachment:fixed!important;
+}
+:root[data-theme="oat"] .card{
+  background:#FFFFFF!important;border:3px solid #FFD93D!important;border-radius:30px!important;
+  box-shadow:0 8px 0 #F1C24A,0 18px 40px rgba(242,193,78,.3)!important;
+}
+:root[data-theme="night"] .card{
+  background:#27338C!important;border:3px solid #FFD93D!important;border-radius:30px!important;
+  box-shadow:0 8px 0 #101750,0 18px 44px rgba(0,0,0,.45)!important;
+}
+:root[data-theme="oat"] .card::before{content:"🏫"!important;font-size:38px!important}
+:root[data-theme="night"] .card::before{content:"🏫"!important;font-size:38px!important}
+:root[data-theme="oat"] .card::after{content:"🌈"!important;font-size:22px!important}
+:root[data-theme="night"] .card::after{content:"🪐"!important;font-size:22px!important}
+:root[data-theme="oat"] h1{
+  background:linear-gradient(92deg,#FF5C6C,#FF9F1C 34%,#2FBF71 66%,#3D8BFF)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;color:transparent!important;
+  font-weight:900!important;font-size:23px!important;
+}
+:root[data-theme="night"] h1{
+  background:linear-gradient(92deg,#FFE066,#FF8FB1 42%,#7CE7FF)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;color:transparent!important;
+  font-weight:900!important;font-size:23px!important;
+}
+:root[data-theme="night"] :is(p,.sub,label,#err,.tip){color:#C9D3FF!important}
+:root[data-theme="night"] .logo svg{stroke:#FFD93D!important;filter:drop-shadow(0 3px 6px rgba(255,217,61,.35))!important}
+:root[data-theme="oat"] input[type=password],:root[data-theme="oat"] #pwd{
+  background:#FFFDF5!important;border:2.5px solid #F5C64F!important;border-radius:999px!important;color:#3D2B1F!important;
+}
+:root[data-theme="night"] input[type=password],:root[data-theme="night"] #pwd{
+  background:#1E2878!important;border:2.5px solid #FFD93D!important;border-radius:999px!important;color:#FFF8E7!important;
+}
+:root[data-theme="oat"] input[type=password]:focus,:root[data-theme="oat"] #pwd:focus{border-color:#FF6B6B!important;box-shadow:0 0 0 4px rgba(255,107,107,.22)!important}
+:root[data-theme="night"] input[type=password]:focus,:root[data-theme="night"] #pwd:focus{border-color:#FFE066!important;box-shadow:0 0 0 4px rgba(255,217,61,.3)!important}
+:root[data-theme="oat"] button{
+  background:linear-gradient(120deg,#FF6B6B,#FF9F1C)!important;color:#FFFFFF!important;
+  border:2.5px solid #C93A3A!important;border-radius:999px!important;font-weight:900!important;
+  box-shadow:0 5px 0 #C93A3A!important;
+}
+:root[data-theme="night"] button{
+  background:linear-gradient(120deg,#FFE066,#FFB03A)!important;color:#3D1F5C!important;
+  border:2.5px solid #FFF3B0!important;border-radius:999px!important;font-weight:900!important;
+  box-shadow:0 5px 0 #C98A00!important;
+}
+
+</style>
 </head>
 <body>
-<span class="deco d1">🍄</span>
-<span class="deco d2">🎃</span>
-<span class="deco d3">🌿</span>
-<span class="deco d4">👻</span>
+<span class="deco d1">🌈</span>
+<span class="deco d2">⭐</span>
+<span class="deco d3">🍭</span>
+<span class="deco d4">🎈</span>
 <span class="deco d5">☁️</span>
-<span class="deco d6">🦌</span>
+<span class="deco d6">🦄</span>
 
 <div class="card">
   <div class="logo">

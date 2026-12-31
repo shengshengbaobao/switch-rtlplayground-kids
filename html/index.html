@@ -1928,8 +1928,8 @@ applyTheme();
             </select></label>
           <label class="row"><span class="lb" data-i18n="sy_theme">Theme</span>
             <select class="in" id="themeSel">
-              <option value="oat">🌾 燕麦童话</option>
-              <option value="night">🎃 星夜南瓜</option>
+              <option value="oat">🌈 彩虹糖果屋</option>
+              <option value="night">🌙 晚安星空屋</option>
               <option value="auto">跟随系统</option>
             </select></label>
           <p class="small mut" data-i18n="sy_display_note">Stored in this browser only.</p>
@@ -2353,6 +2353,439 @@ html[data-theme="night"] #nav-overlay{
 @media (max-width:820px){
   #nav-overlay{inset:0 !important;width:100vw !important;height:100vh !important;border-radius:0 !important}
 }
+</style>
+<style id="kids-v2">
+/* =========================================================
+   幼儿园童趣双主题 v2
+   亮：🌈 彩虹糖果屋   暗：🌙 晚安星空屋
+   ========================================================= */
+
+/* ---------- 1. 调色板：幼儿逻辑＝高饱和、高明亮、红黄蓝绿紫 ---------- */
+:root[data-theme="oat"]:not(#_){
+  --bg:#FFF6DF!important; --panel:#FFFFFF!important; --panel2:#FFF1CC!important; --bd:#F5C64F!important;
+  --fg:#3D2B1F!important; --fg2:#8A6B4F!important; --ac:#FF6B6B!important; --acfg:#FFFFFF!important;
+  --c1:#FF8FAB!important; --c2:#FFD93D!important; --c3:#5ED46A!important; --c4:#4DA3FF!important;
+  --ok:#1FAE68!important; --bad:#FF4D5A!important; --warn:#FF9A1F!important;
+  --sel:#FFE3EE!important; --ctl-bd:#F0BE45!important; --glow:rgba(255,107,107,.25)!important;
+  color-scheme:light!important;
+}
+:root[data-theme="night"]:not(#_){
+  --bg:#19226B!important; --panel:#27338C!important; --panel2:#3442AB!important; --bd:#7180F5!important;
+  --fg:#FFF8E7!important; --fg2:#C9D3FF!important; --ac:#FFD93D!important; --acfg:#2B1E5C!important;
+  --c1:#FF8FB1!important; --c2:#7CE7FF!important; --c3:#FFE066!important; --c4:#B79CFF!important;
+  --ok:#4BE3A0!important; --bad:#FF8291!important; --warn:#FFC857!important;
+  --sel:#FF8FB1!important; --on:#3B1D4D!important; --ctl-bd:#7180F5!important; --glow:rgba(255,217,61,.4)!important;
+  color-scheme:dark!important;
+}
+
+/* ---------- 2. 背景：亮=糖果波点壁纸；暗=深蓝星空壁纸 ---------- */
+:root[data-theme="oat"]:not(#_){
+  background-color:#FFF6DF!important;
+  background-image:
+    radial-gradient(circle,rgba(255,143,171,.32) 0 7px,transparent 8px),
+    radial-gradient(circle,rgba(77,163,255,.26) 0 5.5px,transparent 6.5px),
+    radial-gradient(circle,rgba(255,217,61,.34) 0 4.5px,transparent 5.5px),
+    linear-gradient(160deg,#FFF9E8 0%,#FFF1D2 42%,#FFEFF3 72%,#E9F4FF 100%)!important;
+  background-size:230px 230px,230px 230px,230px 230px,100% 100%!important;
+  background-position:0 0,115px 115px,58px 172px,0 0!important;
+}
+:root[data-theme="night"]:not(#_){
+  background-color:#19226B!important;
+  background-image:
+    radial-gradient(circle,rgba(255,224,102,.9) 0 2.2px,transparent 2.8px),
+    radial-gradient(circle,rgba(255,143,177,.8) 0 2px,transparent 2.6px),
+    radial-gradient(circle,rgba(124,231,255,.8) 0 1.8px,transparent 2.4px),
+    radial-gradient(circle at 10% 6%,rgba(255,214,102,.22),transparent 32%),
+    radial-gradient(circle at 90% 8%,rgba(255,143,177,.22),transparent 34%),
+    linear-gradient(168deg,#2A3796 0%,#1D2880 34%,#182168 66%,#141C5C 100%)!important;
+  background-size:170px 170px,210px 210px,250px 250px,100% 100%,100% 100%,100% 100%!important;
+  background-position:0 0,70px 100px,140px 40px,0 0,0 0,0 0!important;
+}
+html[data-theme="night"] body{background:transparent!important;background-image:none!important}
+
+/* ---------- 3. 左侧导航 ---------- */
+:root[data-theme="oat"] #nav{
+  background:linear-gradient(180deg,#FFFFFF 0%,#FFF8E6 55%,#FFEFE4 100%)!important;
+  border-right:4px solid #FFD93D!important;
+}
+:root[data-theme="night"] #nav{
+  background:linear-gradient(180deg,#26328C 0%,#1C2672 100%)!important;
+  border-right:3px solid #FFD93D!important;
+}
+:root[data-theme="oat"] #brand{padding:16px 14px 10px!important}
+:root[data-theme="night"] #brand{padding:16px 14px 10px!important}
+:root[data-theme="oat"] #brand svg{stroke:#FF6B6B!important;stroke-width:2.6!important}
+:root[data-theme="night"] #brand svg{stroke:#FFD93D!important;stroke-width:2.6!important}
+:root[data-theme="oat"] #brandname{
+  background:linear-gradient(92deg,#FF5C6C,#FF9F1C 34%,#2FBF71 66%,#3D8BFF)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;color:#FF5C6C!important;
+  font-weight:900!important;font-size:19px!important;letter-spacing:.3px!important;
+}
+:root[data-theme="night"] #brandname{
+  background:linear-gradient(92deg,#FFE066,#FF8FB1 38%,#7CE7FF 72%,#B79CFF)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;color:#FFE066!important;
+  font-weight:900!important;font-size:19px!important;letter-spacing:.3px!important;
+}
+:root[data-theme="oat"] #navlist{padding:4px 6px!important}
+:root[data-theme="night"] #navlist{padding:4px 6px!important}
+:root[data-theme="oat"] #navlist li{
+  color:#5C4535!important;font-weight:800!important;font-size:14px!important;
+  border-radius:16px!important;margin:3px 0!important;padding:8px 10px!important;
+  border:2px solid transparent!important;background:transparent!important;
+  box-shadow:none!important;transition:none!important;
+}
+:root[data-theme="night"] #navlist li{
+  color:#DCE3FF!important;font-weight:800!important;font-size:14px!important;
+  border-radius:16px!important;margin:3px 0!important;padding:8px 10px!important;
+  border:2px solid transparent!important;background:transparent!important;
+  box-shadow:none!important;transition:none!important;
+}
+:root[data-theme="oat"] #navlist li:hover{background:#FFF0C8!important;border-color:#FFD93D!important}
+:root[data-theme="night"] #navlist li:hover{background:rgba(255,255,255,.10)!important;border-color:#7180F5!important}
+:root[data-theme="oat"] #navlist li.act{
+  background:linear-gradient(120deg,#FF8FAB,#FFB86B)!important;
+  color:#4A1626!important;border:2px solid #E0447A!important;
+  box-shadow:0 3px 0 #D94F7E!important;
+}
+:root[data-theme="night"] #navlist li.act{
+  background:linear-gradient(120deg,#FFE066,#FFB36B)!important;
+  color:#3D1F5C!important;border:2px solid #FFF3B0!important;
+  box-shadow:0 3px 0 #C98A00!important;
+}
+/* 导航图标（童趣版） */
+:root[data-theme="oat"] #navlist #nv-dash>span:last-child::before{content:"🏠"!important}
+:root[data-theme="oat"] #navlist #nv-stp>span:last-child::before{content:"🌳"!important}
+:root[data-theme="oat"] #navlist #nv-ports>span:last-child::before{content:"🔌"!important}
+:root[data-theme="oat"] #navlist #nv-port-control>span:last-child::before{content:"🎛️"!important}
+:root[data-theme="oat"] #navlist #nv-vlan>span:last-child::before{content:"🧩"!important}
+:root[data-theme="oat"] #navlist #nv-l2>span:last-child::before{content:"🧸"!important}
+:root[data-theme="oat"] #navlist #nv-dhcp>span:last-child::before{content:"🍭"!important}
+:root[data-theme="oat"] #navlist #nv-link-control>span:last-child::before{content:"🔗"!important}
+:root[data-theme="oat"] #navlist #nv-bw>span:last-child::before{content:"🎈"!important}
+:root[data-theme="oat"] #navlist #nv-acl>span:last-child::before{content:"🛡️"!important}
+:root[data-theme="oat"] #navlist #nv-multicast>span:last-child::before{content:"📡"!important}
+:root[data-theme="oat"] #navlist #nv-tools>span:last-child::before{content:"🧰"!important}
+:root[data-theme="oat"] #navlist #nv-system>span:last-child::before{content:"⚙️"!important}
+:root[data-theme="night"] #navlist #nv-dash>span:last-child::before{content:"🌙"!important}
+:root[data-theme="night"] #navlist #nv-stp>span:last-child::before{content:"🌳"!important}
+:root[data-theme="night"] #navlist #nv-ports>span:last-child::before{content:"🔌"!important}
+:root[data-theme="night"] #navlist #nv-port-control>span:last-child::before{content:"🎛️"!important}
+:root[data-theme="night"] #navlist #nv-vlan>span:last-child::before{content:"🧩"!important}
+:root[data-theme="night"] #navlist #nv-l2>span:last-child::before{content:"🧸"!important}
+:root[data-theme="night"] #navlist #nv-dhcp>span:last-child::before{content:"🍬"!important}
+:root[data-theme="night"] #navlist #nv-link-control>span:last-child::before{content:"🔗"!important}
+:root[data-theme="night"] #navlist #nv-bw>span:last-child::before{content:"🎈"!important}
+:root[data-theme="night"] #navlist #nv-acl>span:last-child::before{content:"🛡️"!important}
+:root[data-theme="night"] #navlist #nv-multicast>span:last-child::before{content:"🌠"!important}
+:root[data-theme="night"] #navlist #nv-tools>span:last-child::before{content:"🧰"!important}
+:root[data-theme="night"] #navlist #nv-system>span:last-child::before{content:"⭐"!important}
+:root[data-theme="oat"] #navfoot{border-top:2px dashed #FFD93D!important;color:#A58560!important}
+:root[data-theme="night"] #navfoot{border-top:2px dashed #7180F5!important;color:#AAB6F5!important}
+:root[data-theme="oat"] #navfoot::before{content:"🍬 "!important;color:#FF8FAB!important}
+:root[data-theme="night"] #navfoot::before{content:"🌠 "!important;color:#FFD93D!important}
+
+/* ---------- 4. 顶栏 ---------- */
+:root[data-theme="oat"] #top{
+  background:#FFFFFF!important;border-bottom:4px dotted #FFD93D!important;
+  box-shadow:0 4px 0 rgba(255,217,61,.18)!important;
+}
+:root[data-theme="night"] #top{
+  background:#222D82!important;border-bottom:4px dotted #FFD93D!important;
+  box-shadow:0 4px 0 rgba(0,0,0,.25)!important;
+}
+:root[data-theme="oat"] #ttitle{
+  font-size:21px!important;font-weight:900!important;letter-spacing:.3px!important;
+  background:linear-gradient(92deg,#FF5C6C,#FF9F1C 42%,#2FBF71 74%,#3D8BFF)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;color:#FF5C6C!important;
+}
+:root[data-theme="night"] #ttitle{
+  font-size:21px!important;font-weight:900!important;letter-spacing:.3px!important;
+  background:linear-gradient(92deg,#FFE066,#FF8FB1 46%,#7CE7FF)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;color:#FFE066!important;
+}
+:root[data-theme="oat"] #ttitle::before{content:"🌈 "!important;-webkit-text-fill-color:initial!important}
+:root[data-theme="night"] #ttitle::before{content:"🌙 "!important;-webkit-text-fill-color:initial!important}
+:root[data-theme="oat"] #top-actions #saveBtn{
+  background:linear-gradient(120deg,#FF6B6B,#FF9F1C)!important;
+  color:#FFFFFF!important;border:2.5px solid #C93A3A!important;border-radius:999px!important;
+  font-weight:900!important;padding:6px 16px!important;
+  box-shadow:0 4px 0 #C93A3A!important;
+}
+:root[data-theme="night"] #top-actions #saveBtn{
+  background:linear-gradient(120deg,#FFE066,#FFB03A)!important;
+  color:#3D1F5C!important;border:2.5px solid #FFF3B0!important;border-radius:999px!important;
+  font-weight:900!important;padding:6px 16px!important;
+  box-shadow:0 4px 0 #C98A00!important;
+}
+:root[data-theme="oat"] #top-actions #logout-form button.ctl{
+  background:#FFFFFF!important;color:#E0447A!important;border:2.5px solid #FF8FAB!important;
+  border-radius:999px!important;font-weight:800!important;padding:6px 14px!important;
+  box-shadow:0 3px 0 #FFC2D4!important;
+}
+:root[data-theme="night"] #top-actions #logout-form button.ctl{
+  background:#3442AB!important;color:#FFE066!important;border:2.5px solid #7CE7FF!important;
+  border-radius:999px!important;font-weight:800!important;padding:6px 14px!important;
+  box-shadow:0 3px 0 #141C5C!important;
+}
+:root[data-theme="oat"] #dirty{color:#C9761A!important;border:2px solid #FFB03A!important;background:#FFF6DF!important;border-radius:999px!important}
+:root[data-theme="night"] #dirty{color:#FFE066!important;border:2px solid #FFE066!important;background:#1B256E!important;border-radius:999px!important}
+
+/* ---------- 5. 端口条：糖果小灯 ---------- */
+:root[data-theme="oat"] #strip .port{
+  background:#FFF9E9!important;border:2.5px solid #F5C64F!important;border-radius:18px!important;
+  box-shadow:0 4px 0 #F1D38B!important;
+}
+:root[data-theme="night"] #strip .port{
+  background:#2E3BA0!important;border:2.5px solid #7180F5!important;border-radius:18px!important;
+  box-shadow:0 4px 0 #121A56!important;color:#FFF8E7!important;opacity:1!important;
+}
+:root[data-theme="oat"] #strip .port.up,
+:root[data-theme="oat"] #strip .port.s2g5,
+:root[data-theme="oat"] #strip .port.s1000m,
+:root[data-theme="oat"] #strip .port.s5g,
+:root[data-theme="oat"] #strip .port.s10g{
+  background:linear-gradient(180deg,#C9F7D3,#8FEBA6)!important;border-color:#1FA85B!important;
+  box-shadow:0 4px 0 #1FA85B!important;
+}
+:root[data-theme="night"] #strip .port.up,
+:root[data-theme="night"] #strip .port.s2g5,
+:root[data-theme="night"] #strip .port.s1000m,
+:root[data-theme="night"] #strip .port.s5g,
+:root[data-theme="night"] #strip .port.s10g{
+  background:linear-gradient(180deg,#6FF0BC,#25CE94)!important;border-color:#B8FFE3!important;
+  box-shadow:0 4px 0 #0E8F66,0 0 14px rgba(75,227,160,.55)!important;opacity:1!important;
+}
+:root[data-theme="oat"] #strip .port.up .pn,
+:root[data-theme="oat"] #strip .port[data-speed] .pn{color:#0E5B31!important}
+:root[data-theme="oat"] #strip .port.up .ps,
+:root[data-theme="oat"] #strip .port[data-speed] .ps{color:#0E5B31!important}
+:root[data-theme="oat"] #strip .port.up .jack,
+:root[data-theme="oat"] #strip .port[data-speed] .jack{border-color:#0E5B31!important;opacity:1!important}
+:root[data-theme="oat"] #strip .port.up .jack:before,
+:root[data-theme="oat"] #strip .port[data-speed] .jack:before{background-color:#0E5B31!important}
+:root[data-theme="night"] #strip .port.up .pn,
+:root[data-theme="night"] #strip .port[data-speed] .pn{color:#063D2B!important}
+:root[data-theme="night"] #strip .port.up .ps,
+:root[data-theme="night"] #strip .port[data-speed] .ps{color:#063D2B!important}
+:root[data-theme="night"] #strip .port.up .jack,
+:root[data-theme="night"] #strip .port[data-speed] .jack{border-color:#063D2B!important;opacity:1!important}
+:root[data-theme="night"] #strip .port.up .jack:before,
+:root[data-theme="night"] #strip .port[data-speed] .jack:before{background-color:#063D2B!important}
+:root[data-theme="oat"] #strip .port.down{opacity:.75!important;background:#F7EFE0!important;border-style:dashed!important}
+:root[data-theme="night"] #strip .port.down{opacity:.8!important;background:#2A3590!important;border-style:dashed!important}
+:root[data-theme="oat"] #strip .port.dis{background:#F4EBDD!important;border-color:#D9C6A8!important;box-shadow:0 4px 0 #E4D5BC!important}
+:root[data-theme="night"] #strip .port.dis{background:#242E86!important;border-color:#5B69D8!important;box-shadow:0 4px 0 #121A56!important;color:#B9C4FF!important}
+:root[data-theme="oat"] #strip .port .pn{color:#5C4535!important;font-weight:900!important}
+:root[data-theme="night"] #strip .port .pn{color:#FFF8E7!important;font-weight:900!important}
+:root[data-theme="oat"] #strip .port .ps{color:#8A6B4F!important;font-weight:700!important}
+:root[data-theme="night"] #strip .port .ps{color:#C9D3FF!important;font-weight:700!important}
+/* 吉祥物：亮=小兔子 🐰  暗=猫头鹰 🦉（保留一前一后穿行逻辑，不改 z-index） */
+#port-dino::before{content:"🐰"!important;font-size:31px!important;filter:drop-shadow(0 2px 2px rgba(201,58,58,.25))!important}
+:root[data-theme="night"] #port-dino::before{content:"🦉"!important;filter:drop-shadow(0 0 6px rgba(255,224,102,.55))!important}
+
+/* 已连接端口（当前固件用 data-speed 标记） */
+:root[data-theme="oat"] #strip .port[data-speed]{
+  background:linear-gradient(180deg,#C9F7D3,#8FEBA6)!important;border-color:#1FA85B!important;
+  box-shadow:0 4px 0 #1FA85B!important;
+}
+:root[data-theme="night"] #strip .port[data-speed]{
+  background:linear-gradient(180deg,#6FF0BC,#25CE94)!important;border-color:#B8FFE3!important;
+  box-shadow:0 4px 0 #0E8F66,0 0 14px rgba(75,227,160,.55)!important;opacity:1!important;
+}
+:root[data-theme="oat"] #strip .port[data-speed] .pn,
+:root[data-theme="oat"] #strip .port[data-speed] .ps{color:#0E5B31!important}
+:root[data-theme="oat"] #strip .port[data-speed] .jack{border-color:#0E5B31!important;opacity:1!important}
+:root[data-theme="oat"] #strip .port[data-speed] .jack:before{background-color:#0E5B31!important}
+:root[data-theme="night"] #strip .port[data-speed] .pn,
+:root[data-theme="night"] #strip .port[data-speed] .ps{color:#063D2B!important}
+:root[data-theme="night"] #strip .port[data-speed] .jack{border-color:#063D2B!important;opacity:1!important}
+:root[data-theme="night"] #strip .port[data-speed] .jack:before{background-color:#063D2B!important}
+
+/* ---------- 6. 卡片：彩色描边 + 厚底托 + 贴纸 ---------- */
+:root[data-theme="oat"] .card,
+:root[data-theme="night"] .card{
+  border-radius:28px!important;border:3px solid var(--kcb,#FFD93D)!important;
+  background:var(--panel)!important;box-shadow:0 7px 0 var(--ksh,#F1C75B)!important;
+}
+:root[data-theme="oat"] .card:nth-of-type(6n+1){--kcb:#FF8FAB;--ksh:#F26A8D}
+:root[data-theme="oat"] .card:nth-of-type(6n+2){--kcb:#FFD93D;--ksh:#F1C24A}
+:root[data-theme="oat"] .card:nth-of-type(6n+3){--kcb:#5ED46A;--ksh:#35B655}
+:root[data-theme="oat"] .card:nth-of-type(6n+4){--kcb:#4DA3FF;--ksh:#2F86E8}
+:root[data-theme="oat"] .card:nth-of-type(6n+5){--kcb:#B79CFF;--ksh:#8F72E8}
+:root[data-theme="oat"] .card:nth-of-type(6n){--kcb:#FF9F45;--ksh:#F07E1E}
+:root[data-theme="night"] .card:nth-of-type(6n+1){--kcb:#FF8FB1;--ksh:#A62E63}
+:root[data-theme="night"] .card:nth-of-type(6n+2){--kcb:#FFE066;--ksh:#B98A00}
+:root[data-theme="night"] .card:nth-of-type(6n+3){--kcb:#4BE3A0;--ksh:#0E8F66}
+:root[data-theme="night"] .card:nth-of-type(6n+4){--kcb:#7CE7FF;--ksh:#1D8FC4}
+:root[data-theme="night"] .card:nth-of-type(6n+5){--kcb:#B79CFF;--ksh:#6A4BC9}
+:root[data-theme="night"] .card:nth-of-type(6n){--kcb:#FFB36B;--ksh:#C4671A}
+:root[data-theme="oat"] .card::before{
+  content:var(--kb,"🍭")!important;top:-15px!important;left:16px!important;
+  font-size:17px!important;line-height:1!important;padding:3px 8px!important;border-radius:999px!important;
+  background:#FFFFFF!important;border:2.5px solid #FFD93D!important;
+  box-shadow:0 2px 0 rgba(242,193,78,.45)!important;
+}
+:root[data-theme="night"] .card::before{
+  content:var(--kb,"🌙")!important;top:-15px!important;left:16px!important;
+  font-size:17px!important;line-height:1!important;padding:3px 8px!important;border-radius:999px!important;
+  background:#1E2878!important;border:2.5px solid #FFD93D!important;
+  box-shadow:0 2px 0 rgba(0,0,0,.35)!important;
+}
+:root[data-theme="oat"] .card:nth-of-type(10n+1){--kb:"🍭"}
+:root[data-theme="oat"] .card:nth-of-type(10n+2){--kb:"🌈"}
+:root[data-theme="oat"] .card:nth-of-type(10n+3){--kb:"🧸"}
+:root[data-theme="oat"] .card:nth-of-type(10n+4){--kb:"🎈"}
+:root[data-theme="oat"] .card:nth-of-type(10n+5){--kb:"🍬"}
+:root[data-theme="oat"] .card:nth-of-type(10n+6){--kb:"🦄"}
+:root[data-theme="oat"] .card:nth-of-type(10n+7){--kb:"🎨"}
+:root[data-theme="oat"] .card:nth-of-type(10n+8){--kb:"⭐"}
+:root[data-theme="oat"] .card:nth-of-type(10n+9){--kb:"🐣"}
+:root[data-theme="oat"] .card:nth-of-type(10n){--kb:"🍓"}
+:root[data-theme="night"] .card:nth-of-type(10n+1){--kb:"🌙"}
+:root[data-theme="night"] .card:nth-of-type(10n+2){--kb:"⭐"}
+:root[data-theme="night"] .card:nth-of-type(10n+3){--kb:"🧸"}
+:root[data-theme="night"] .card:nth-of-type(10n+4){--kb:"🎈"}
+:root[data-theme="night"] .card:nth-of-type(10n+5){--kb:"🍬"}
+:root[data-theme="night"] .card:nth-of-type(10n+6){--kb:"🦄"}
+:root[data-theme="night"] .card:nth-of-type(10n+7){--kb:"🚀"}
+:root[data-theme="night"] .card:nth-of-type(10n+8){--kb:"🎨"}
+:root[data-theme="night"] .card:nth-of-type(10n+9){--kb:"🌠"}
+:root[data-theme="night"] .card:nth-of-type(10n){--kb:"🪐"}
+:root[data-theme="oat"] .card:not(#_) h2,
+:root[data-theme="night"] .card:not(#_) h2{
+  background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;
+  -webkit-text-fill-color:currentColor!important;filter:none!important;
+  font-size:18px!important;font-weight:900!important;letter-spacing:.4px!important;
+  padding-bottom:10px!important;margin-bottom:12px!important;
+  border-bottom:3px dotted var(--kcb,#FFD93D)!important;
+}
+:root[data-theme="oat"] .card:not(#_) h2{color:#3D2B1F!important;-webkit-text-fill-color:#3D2B1F!important}
+:root[data-theme="night"] .card:not(#_) h2{color:#FFF8E7!important;-webkit-text-fill-color:#FFF8E7!important}
+:root[data-theme="oat"] .card h2::before,
+:root[data-theme="night"] .card h2::before{content:none!important}
+:root[data-theme="oat"] .card:not(#_) h2 .hint{color:#A58560!important;-webkit-text-fill-color:#A58560!important;font-weight:700!important}
+:root[data-theme="night"] .card:not(#_) h2 .hint{color:#C9D3FF!important;-webkit-text-fill-color:#C9D3FF!important;font-weight:700!important}
+
+/* ---------- 7. 表格 ---------- */
+:root[data-theme="oat"] table.t th{
+  background:#FFE9A8!important;color:#6B4A1E!important;font-weight:900!important;
+  border-bottom:3px dashed #F2B33D!important;
+}
+:root[data-theme="night"] table.t th{
+  background:#3A49B8!important;color:#FFE066!important;font-weight:900!important;
+  border-bottom:3px dashed #FF8FB1!important;
+}
+:root[data-theme="oat"] table.t td{color:#3D2B1F!important;border-bottom:2px dashed #FFE3A8!important}
+:root[data-theme="night"] table.t td{color:#FFF8E7!important;border-bottom:2px dashed #3F4DB8!important}
+:root[data-theme="oat"] table.t tbody tr:nth-child(even) td{background:#FFF8E6!important}
+:root[data-theme="night"] table.t tbody tr:nth-child(even) td{background:#2E3BA0!important}
+:root[data-theme="oat"] table.t tbody tr:hover td{background:#FFEFC4!important}
+:root[data-theme="night"] table.t tbody tr:hover td{background:#3A49B8!important}
+:root[data-theme="oat"] .sysinfo{border-bottom:0!important}
+:root[data-theme="night"] .sysinfo{border-bottom:0!important}
+:root[data-theme="oat"] .sysinfo>div,
+:root[data-theme="oat"] .sysinfo>div:not(:last-child){border-bottom:2px dashed #FFE3A8!important}
+:root[data-theme="night"] .sysinfo>div,
+:root[data-theme="night"] .sysinfo>div:not(:last-child){border-bottom:2px dashed #3F4DB8!important}
+:root[data-theme="oat"] .sysinfo>div:hover{background:#FFF4D6!important}
+:root[data-theme="night"] .sysinfo>div:hover{background:#3A49B8!important}
+:root[data-theme="oat"] .sysinfo>div>*:first-child{color:#A58560!important;font-weight:800!important}
+:root[data-theme="night"] .sysinfo>div>*:first-child{color:#C9D3FF!important;font-weight:800!important}
+:root[data-theme="oat"] .mut,:root[data-theme="oat"] .small.mut{color:#A58560!important}
+:root[data-theme="night"] .mut,:root[data-theme="night"] .small.mut{color:#C9D3FF!important}
+
+/* ---------- 8. 药丸 / 徽章 ---------- */
+:root[data-theme="oat"] .badge,:root[data-theme="oat"] .pill,:root[data-theme="oat"] .tag,:root[data-theme="oat"] .state{
+  border-radius:999px!important;border:1.5px solid #F5C64F!important;
+  background:#FFF1CC!important;color:#7A4B12!important;font-weight:800!important;
+}
+:root[data-theme="night"] .badge,:root[data-theme="night"] .pill,:root[data-theme="night"] .tag,:root[data-theme="night"] .state{
+  border-radius:999px!important;border:1.5px solid #7180F5!important;
+  background:#3442AB!important;color:#FFF8E7!important;font-weight:800!important;
+}
+:root[data-theme="oat"] .badge.ok,:root[data-theme="oat"] .pill.ok,:root[data-theme="oat"] .tag.ok,:root[data-theme="oat"] .state.ok{
+  background:#C9F7D3!important;color:#0E6B3A!important;border-color:#2FBF71!important;
+}
+:root[data-theme="night"] .badge.ok,:root[data-theme="night"] .pill.ok,:root[data-theme="night"] .tag.ok,:root[data-theme="night"] .state.ok{
+  background:#2BD9A3!important;color:#063D2B!important;border-color:#8CF5CF!important;
+}
+:root[data-theme="oat"] .badge.bad,:root[data-theme="oat"] .pill.bad,:root[data-theme="oat"] .tag.bad,:root[data-theme="oat"] .state.bad{
+  background:#FFD9DC!important;color:#B0182A!important;border-color:#FF6B78!important;
+}
+:root[data-theme="night"] .badge.bad,:root[data-theme="night"] .pill.bad,:root[data-theme="night"] .tag.bad,:root[data-theme="night"] .state.bad{
+  background:#FF8291!important;color:#4A0A14!important;border-color:#FFC2CA!important;
+}
+:root[data-theme="oat"] .badge.warn,:root[data-theme="oat"] .pill.warn,:root[data-theme="oat"] .tag.warn,:root[data-theme="oat"] .state.warn{
+  background:#FFE8BF!important;color:#A35A00!important;border-color:#FF9F1C!important;
+}
+:root[data-theme="night"] .badge.warn,:root[data-theme="night"] .pill.warn,:root[data-theme="night"] .tag.warn,:root[data-theme="night"] .state.warn{
+  background:#FFC857!important;color:#4A2B00!important;border-color:#FFE3A8!important;
+}
+
+/* ---------- 9. 按钮 / 输入控件 / 开关 ---------- */
+:root[data-theme="oat"] button.ctl,:root[data-theme="oat"] select.ctl{
+  background:#FFF6DF!important;color:#3D2B1F!important;border:2px solid #F5C64F!important;
+  border-radius:14px!important;font-weight:800!important;
+}
+:root[data-theme="night"] button.ctl,:root[data-theme="night"] select.ctl{
+  background:#3442AB!important;color:#FFF8E7!important;border:2px solid #7180F5!important;
+  border-radius:14px!important;font-weight:800!important;
+}
+:root[data-theme="oat"] button.ctl:hover{background:#FFE3EE!important;color:#C2255C!important;border-color:#FF8FAB!important;filter:none!important}
+:root[data-theme="night"] button.ctl:hover{background:#FFD93D!important;color:#3B1D4D!important;border-color:#FFF3B0!important;filter:none!important}
+:root[data-theme="oat"] :is(input,select,textarea,.in):not(input[type=checkbox]):not(input[type=radio]){
+  background:#FFFDF5!important;color:#3D2B1F!important;border:2.5px solid #F5C64F!important;
+  border-radius:16px!important;
+}
+:root[data-theme="night"] :is(input,select,textarea,.in):not(input[type=checkbox]):not(input[type=radio]){
+  background:#1E2878!important;color:#FFF8E7!important;border:2.5px solid #7180F5!important;
+  border-radius:16px!important;
+}
+:root[data-theme="oat"] :is(input,select,textarea,.in):focus{border-color:#FF6B6B!important;box-shadow:0 0 0 4px rgba(255,107,107,.2)!important}
+:root[data-theme="night"] :is(input,select,textarea,.in):focus{border-color:#FFD93D!important;box-shadow:0 0 0 4px rgba(255,217,61,.25)!important}
+:root[data-theme="oat"] .switch i{background:#E7D9BE!important;box-shadow:inset 0 0 0 2px #F5C64F!important}
+:root[data-theme="night"] .switch i{background:#4A58C8!important;box-shadow:inset 0 0 0 2px #7180F5!important}
+:root[data-theme="oat"] .switch input:enabled:checked+i{background:linear-gradient(120deg,#5ED46A,#1FAE68)!important;box-shadow:0 2px 0 #178A52!important}
+:root[data-theme="night"] .switch input:enabled:checked+i{background:linear-gradient(120deg,#7CF5C4,#2BD9A3)!important;box-shadow:0 2px 0 #0E8F66!important}
+:root[data-theme="oat"] .switch input:checked+i::before{background:#FFFFFF!important}
+:root[data-theme="night"] .switch input:checked+i::before{background:#063D2B!important}
+
+/* ---------- 10. 童话小屋（故事浮窗） ---------- */
+:root[data-theme="oat"] #fairyCard{
+  background:#FFFFFF!important;border:3px solid #FF8FAB!important;border-radius:24px!important;
+  box-shadow:0 7px 0 #F26A8D!important;
+}
+:root[data-theme="night"] #fairyCard{
+  background:#27338C!important;border:3px solid #FFD93D!important;border-radius:24px!important;
+  box-shadow:0 7px 0 #101750!important;
+}
+:root[data-theme="oat"] #fairyTop{
+  background:linear-gradient(120deg,#FF8FAB,#FFD93D 52%,#5ED46A)!important;color:#4A1626!important;
+  border-bottom:0!important;
+}
+:root[data-theme="night"] #fairyTop{
+  background:linear-gradient(120deg,#FF8FB1,#FFE066 52%,#7CE7FF)!important;color:#3D1D52!important;
+  border-bottom:0!important;
+}
+:root[data-theme="oat"] #fairyTop :is(span,b,#fairyName){color:#4A1626!important;-webkit-text-fill-color:#4A1626!important;font-weight:900!important}
+:root[data-theme="night"] #fairyTop :is(span,b,#fairyName){color:#3D1D52!important;-webkit-text-fill-color:#3D1D52!important;font-weight:900!important}
+:root[data-theme="oat"] #fairyTop button{
+  background:#FFFFFF!important;color:#4A1626!important;-webkit-text-fill-color:#4A1626!important;
+  border:2px solid #E0447A!important;border-radius:999px!important;box-shadow:0 2px 0 #E0447A!important;
+}
+:root[data-theme="night"] #fairyTop button{
+  background:#27338C!important;color:#FFF8E7!important;-webkit-text-fill-color:#FFF8E7!important;
+  border:2px solid #FFD93D!important;border-radius:999px!important;box-shadow:0 2px 0 #101750!important;
+}
+:root[data-theme="oat"] #fairyText{color:#3D2B1F!important;background:#FFFFFF!important;border:0!important}
+:root[data-theme="night"] #fairyText{color:#FFF8E7!important;background:#27338C!important;border:0!important}
+:root[data-theme="oat"] #fairyBubble{background:linear-gradient(135deg,#FF8FAB,#FFD93D)!important;border:2.5px solid #E0447A!important}
+:root[data-theme="night"] #fairyBubble{background:linear-gradient(135deg,#FFE066,#FF8FB1)!important;border:2.5px solid #FFF3B0!important}
+
 </style>
 </body>
 </html>
