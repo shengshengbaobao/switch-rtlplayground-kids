@@ -27,7 +27,7 @@
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
 body{
-  font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font:14px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;
   background:var(--bg);color:var(--fg);display:flex;overflow:hidden;
 }
 button,input,select,textarea{font:inherit;color:var(--fg)}
@@ -424,7 +424,7 @@ button.danger{background:var(--bad);color:var(--badfg);border-color:transparent}
 <style id="fairy-theme">
 /* ==========================================================================
    星灯童话馆 · Theme v13「童话 × 二次元 · 幼儿园手账」
-   —— 推翻硬邦邦的苹果极简：圆滚滚贴纸、彩色点线框、软糖按钮、幼圆字。
+   —— 圆滚滚贴纸、彩色点线框、软糖按钮、幼圆字，全部对标旧版童话主题。
 
    主题一 燕麦童话 oat   ：北欧森系 × 幼儿园手账
      燕麦奶油纸、林间小鹿/蘑菇/松树/橡果/苔藓；低饱和蜜桃橘 · 雾松绿 ·
@@ -460,15 +460,15 @@ button.danger{background:var(--bad);color:var(--badfg);border-color:transparent}
   --fg2:#7d766e;
   --fg3:#a19586;
   --ac:#e9a97f; --ac2:#b4a7cf; --acfg:#fff;
-  --ok:#7ea791; --bad:#d98c8c; --warn:#d9a25a; --cy:#8fb0bd;
+  --ok:#9dbcaa; --bad:#c9806f; --warn:#e9a97f; --cy:#8bb2bc;
   --pine:#7e9f89; --moss:#a9bd9c; --berry:#c97f7a; --wood:#c39a73; --honey:#e2b162;
   --c1:#e9a97f; --c2:#9dbcaa; --c3:#b4a7cf; --c4:#e2a862; --c5:#a7b6c2;
-  --sel:rgba(233,169,127,.15);
+  --sel:rgba(224,154,108,.15);
   --ctl-bd:#e3d2ba;
   --shadow:0 8px 22px rgba(146,116,84,.16);
   --ring:rgba(233,169,127,.32);
   --speed-yellow:#c9973f; --speed-green:#6f9c84; --speed-blue:#6f8bc4;
-  --head:#bd6f46;
+  --head:#c0693a;
   --star:"✨";
   --dot-a:rgba(233,169,127,.55); --dot-b:rgba(157,188,170,.5); --dot-c:rgba(180,167,207,.5);
   --nav-art:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='112' height='34' viewBox='0 0 112 34'%3E%3Cg fill='none' stroke='%237e9f89' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 32V10m0 0-7 11h14zM14 17l-6 9h12z'/%3E%3Cpath d='M40 32V6m0 0-8 12h16zM40 13l-7 10h14zM40 20l-6 9h12z'/%3E%3Cpath d='M66 32V14m0 0-6 9h12zM66 20l-5 8h10z'/%3E%3Cpath d='M88 32v-6M82 26a6 5 0 0 1 12 0z'/%3E%3Cpath d='M104 32V18m0 0-5 7h10z'/%3E%3C/g%3E%3C/svg%3E");
@@ -1008,7 +1008,7 @@ button:disabled,.in:disabled,#fwchoose:has(:disabled){opacity:.5;cursor:default;
 .badge.ok{color:#4f8a73;border-color:#b7d7c8;background:#e8f3ed}
 .badge.bad{color:#b85f5c;border-color:#edc2bc;background:#fbe9e6}
 td .em,th .em,.em{
-  font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+  font-family:"Segoe UI Emoji","Noto Color Emoji",sans-serif;
   font-size:1.02em;line-height:1;font-weight:400;-webkit-text-fill-color:currentColor;
 }
 td[data-speed],td[data-speed] .badge{color:var(--pc)}
@@ -2355,7 +2355,7 @@ applyTheme();
 
 <!-- FLUID-INTERACTIONS-START -->
 <script>
-/* 星灯童话馆 · Apple 流体交互层
+/* 星灯童话馆 · 轻触/拖拽交互层
    - 按下即反馈（CSS :active 无延迟缩放）
    - 1:1 手势跟随 + 抓取偏移 + 速度移交 + 动量投射吸附 + 橡皮筋边界
    - 动画随时可打断（全程实时读位置/速度，不排队） */
