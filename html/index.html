@@ -2732,18 +2732,35 @@ html[data-theme="night"] body{background:transparent!important;background-image:
 /* ---------- 7. 表格 ---------- */
 :root[data-theme="oat"] table.t th{
   background:#FFE9A8!important;color:#6B4A1E!important;font-weight:900!important;
-  border-bottom:3px dashed #F2B33D!important;
+  border-bottom:3px dashed #F2B33D!important;padding:10px 8px!important;
 }
 :root[data-theme="night"] table.t th{
   background:#2B38A2!important;color:#FFEC8A!important;font-weight:900!important;
-  border-bottom:3px dashed #FF8FB1!important;
+  border-bottom:3px dashed #FF8FB1!important;padding:10px 8px!important;
 }
-:root[data-theme="oat"] table.t td{color:#4A2B1A!important;border-bottom:2px dashed #FFE3A8!important}
-:root[data-theme="night"] table.t td{color:#FFFCF2!important;border-bottom:2px dashed #3341A8!important}
-:root[data-theme="oat"] table.t tbody tr:nth-child(even) td{background:#FFF8E6!important}
-:root[data-theme="night"] table.t tbody tr:nth-child(even) td{background:#192270!important}
-:root[data-theme="oat"] table.t tbody tr:hover td{background:#FFEFC4!important}
-:root[data-theme="night"] table.t tbody tr:hover td{background:#2B38A2!important}
+/* 表格行是 display:grid，各单元格高度不一致时把虚线/底色画在 td 上会被切成台阶 —— 统一清掉 td 的线，改由整行 tr 来画 */
+:root[data-theme="oat"] table.t td,
+:root[data-theme="night"] table.t td{
+  border-bottom:0!important;background:transparent!important;padding:9px 8px!important;
+}
+:root[data-theme="oat"] table.t td{color:#4A2B1A!important}
+:root[data-theme="night"] table.t td{color:#FFFCF2!important}
+:root[data-theme="oat"] table.t tbody tr{
+  background:#FFFFFF!important;border-bottom:2px dashed #FFE3A8!important;box-shadow:none!important;
+}
+:root[data-theme="night"] table.t tbody tr{
+  background:#1E2A80!important;border-bottom:2px dashed #3341A8!important;box-shadow:none!important;
+}
+:root[data-theme="oat"] table.t tbody tr:nth-child(even){background:#FFF8E6!important}
+:root[data-theme="night"] table.t tbody tr:nth-child(even){background:#192270!important}
+:root[data-theme="oat"] table.t tbody tr:last-child,
+:root[data-theme="night"] table.t tbody tr:last-child{border-bottom:0!important}
+:root[data-theme="oat"] table.t tbody tr.sel{background:#FFE9F1!important;box-shadow:inset 5px 0 0 #FF8FAB!important}
+:root[data-theme="night"] table.t tbody tr.sel{background:#35319A!important;box-shadow:inset 5px 0 0 #FFE066!important}
+:root[data-theme="oat"] table.t tbody tr:hover{background:#FFEFC4!important}
+:root[data-theme="night"] table.t tbody tr:hover{background:#2B38A2!important}
+:root[data-theme="oat"] table.t tbody tr.sel:hover{background:#FFE0EC!important}
+:root[data-theme="night"] table.t tbody tr.sel:hover{background:#3B3AA6!important}
 :root[data-theme="oat"] .sysinfo{border-bottom:0!important}
 :root[data-theme="night"] .sysinfo{border-bottom:0!important}
 :root[data-theme="oat"] .sysinfo>div,
@@ -2858,6 +2875,138 @@ html[data-theme="night"] body{background:transparent!important;background-image:
 }
 :root[data-theme="night"] button.ctl.pri:not(:disabled):hover{background:linear-gradient(120deg,#FFF3B0,#FFC857)!important;color:#2B1B5C!important;-webkit-text-fill-color:#2B1B5C!important}
 :root[data-theme="night"] hr,:root[data-theme="night"] .card .sep,:root[data-theme="night"] .card .divider{border-top-color:#4C5AD0!important;opacity:.8!important}
+
+/* ---------- 12. 分段选择胶囊 .seg（VLAN 成员 -/U/T、镜像口等）：给每一格独立配色，修掉全局 button 胶囊规则造成的圆球叠加 ---------- */
+:root[data-theme="oat"] .seg{
+  background:#FFFDF6!important;border:2px solid #F0BE45!important;border-radius:12px!important;
+  overflow:hidden!important;box-shadow:0 2px 0 rgba(241,199,91,.5)!important;vertical-align:middle!important;
+}
+:root[data-theme="night"] .seg{
+  background:#0F1754!important;border:2px solid #8795FF!important;border-radius:12px!important;
+  overflow:hidden!important;box-shadow:0 2px 0 #0C1244!important;vertical-align:middle!important;
+}
+:root[data-theme="oat"] .seg button,
+:root[data-theme="night"] .seg button{
+  border:0!important;border-radius:0!important;box-shadow:none!important;filter:none!important;
+  min-width:24px!important;padding:4px 7px!important;line-height:1.25!important;
+  font-size:12px!important;font-weight:900!important;letter-spacing:0!important;
+}
+:root[data-theme="oat"] .seg button{
+  background:transparent!important;background-image:none!important;color:#8A6B4F!important;-webkit-text-fill-color:#8A6B4F!important;
+  border-right:1.5px dashed #F3D28E!important;
+}
+:root[data-theme="night"] .seg button{
+  background:transparent!important;background-image:none!important;color:#C9D3FF!important;-webkit-text-fill-color:#C9D3FF!important;
+  border-right:1.5px dashed #3A49B8!important;
+}
+:root[data-theme="oat"] .seg button:last-child,
+:root[data-theme="night"] .seg button:last-child{border-right:0!important}
+:root[data-theme="oat"] .seg button[aria-pressed="true"]{
+  background-image:linear-gradient(135deg,#FFB3CB,#FFCF9E)!important;background-color:transparent!important;
+  color:#5A1230!important;-webkit-text-fill-color:#5A1230!important;border-right-color:transparent!important;
+}
+:root[data-theme="night"] .seg button[aria-pressed="true"]{
+  background-image:linear-gradient(135deg,#FFE066,#FFB03A)!important;background-color:transparent!important;
+  color:#3D1F5C!important;-webkit-text-fill-color:#3D1F5C!important;border-right-color:transparent!important;
+}
+:root[data-theme="oat"] .seg button[value="0"][aria-pressed="true"]{
+  background-image:none!important;background-color:#EFE3CC!important;color:#8A6B4F!important;-webkit-text-fill-color:#8A6B4F!important;border-right-color:#F3D28E!important;
+}
+:root[data-theme="night"] .seg button[value="0"][aria-pressed="true"]{
+  background-image:none!important;background-color:#28328E!important;color:#9FADF2!important;-webkit-text-fill-color:#9FADF2!important;border-right-color:#3A49B8!important;
+}
+:root[data-theme="oat"] .seg button[value="1"][aria-pressed="true"]{
+  background-image:linear-gradient(135deg,#A8F5B8,#5FE08E)!important;color:#0B5B2E!important;-webkit-text-fill-color:#0B5B2E!important;
+}
+:root[data-theme="night"] .seg button[value="1"][aria-pressed="true"]{
+  background-image:linear-gradient(135deg,#8CF5CF,#2BD9A3)!important;color:#063D2B!important;-webkit-text-fill-color:#063D2B!important;
+}
+:root[data-theme="oat"] .seg button[value="2"][aria-pressed="true"]{
+  background-image:linear-gradient(135deg,#FFB3CB,#FFB86B)!important;color:#5A1230!important;-webkit-text-fill-color:#5A1230!important;
+}
+:root[data-theme="night"] .seg button[value="2"][aria-pressed="true"]{
+  background-image:linear-gradient(135deg,#FFE066,#FF9F45)!important;color:#3D1F5C!important;-webkit-text-fill-color:#3D1F5C!important;
+}
+
+/* ---------- 13. 复选框：手绘方糖（排除 .switch 里那个隐藏的 input） ---------- */
+:root[data-theme="oat"] input[type="checkbox"]:not(.switch *),
+:root[data-theme="night"] input[type="checkbox"]:not(.switch *){
+  -webkit-appearance:none!important;appearance:none!important;
+  width:22px!important;height:22px!important;margin:0!important;padding:0!important;
+  border-radius:8px!important;display:inline-grid!important;place-items:center!important;
+  vertical-align:middle!important;cursor:pointer!important;flex:none!important;
+  background-repeat:no-repeat!important;background-position:center!important;background-size:15px 15px!important;
+  transition:background-color .12s ease,border-color .12s ease,box-shadow .12s ease!important;
+}
+:root[data-theme="oat"] input[type="checkbox"]:not(.switch *){
+  background-color:#FFFDF6!important;border:2.5px solid #F0BE45!important;box-shadow:0 2px 0 #F1D9A0!important;
+}
+:root[data-theme="night"] input[type="checkbox"]:not(.switch *){
+  background-color:#0F1754!important;border:2.5px solid #8795FF!important;box-shadow:0 2px 0 #0C1244!important;
+}
+:root[data-theme="oat"] input[type="checkbox"]:not(.switch *):hover{border-color:#FF8FAB!important}
+:root[data-theme="night"] input[type="checkbox"]:not(.switch *):hover{border-color:#FFE066!important}
+:root[data-theme="oat"] input[type="checkbox"]:not(.switch *):checked{
+  background-color:#34C77B!important;border-color:#1FA85B!important;box-shadow:0 2px 0 #178A52!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+}
+:root[data-theme="night"] input[type="checkbox"]:not(.switch *):checked{
+  background-color:#2BD9A3!important;border-color:#8CF5CF!important;box-shadow:0 2px 0 #0E8F66!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23063D2B' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+}
+:root[data-theme="oat"] input[type="checkbox"]:not(.switch *):disabled,
+:root[data-theme="night"] input[type="checkbox"]:not(.switch *):disabled{opacity:.55!important;cursor:default!important}
+
+/* ---------- 14. 风暴控制「数值 + 单位」：连体胶囊 ---------- */
+.rate-field{gap:0!important;align-items:stretch!important}
+:root[data-theme="oat"] .rate-field .in:not(#_):not(select),
+:root[data-theme="night"] .rate-field .in:not(#_):not(select){
+  border-top-right-radius:0!important;border-bottom-right-radius:0!important;border-right-width:0!important;
+}
+:root[data-theme="oat"] .rate-field select.in:not(#_),
+:root[data-theme="night"] .rate-field select.in:not(#_){
+  border-top-left-radius:0!important;border-bottom-left-radius:0!important;
+}
+:root[data-theme="oat"] .rate-field select.in:not(#_){
+  background-color:#FFF1CC!important;color:#8A5A1E!important;border-color:#FFD16A!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5L6 6.2l4.5-4.7' fill='none' stroke='%238A5A1E' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+}
+:root[data-theme="night"] .rate-field select.in:not(#_){
+  background-color:#2A3698!important;color:#FFE066!important;border-color:#8795FF!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5L6 6.2l4.5-4.7' fill='none' stroke='%23FFE066' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+}
+
+/* ---------- 15. 下拉框统一换成手绘小箭头（不再用系统灰三角） ---------- */
+:root[data-theme="oat"] select:not(#_){
+  -webkit-appearance:none!important;appearance:none!important;
+  padding-right:28px!important;
+  background-repeat:no-repeat!important;background-position:right 9px center!important;background-size:11px 7px!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5L6 6.2l4.5-4.7' fill='none' stroke='%23B97A1E' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+  cursor:pointer!important;
+}
+:root[data-theme="night"] select:not(#_){
+  -webkit-appearance:none!important;appearance:none!important;
+  padding-right:28px!important;
+  background-repeat:no-repeat!important;background-position:right 9px center!important;background-size:11px 7px!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5L6 6.2l4.5-4.7' fill='none' stroke='%23FFE066' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+  cursor:pointer!important;
+}
+/* 风暴控制/带宽表列宽收紧一点，避免卡内出现横向滚动条 */
+#sctable{--digits:5ch!important}
+#btable{--digits:6ch!important}
+/* 可排序表头里的按钮：别吃全局 button 的糖果渐变，保持表头统一 */
+:root[data-theme="oat"] table.t th[data-sort] button,
+:root[data-theme="night"] table.t th[data-sort] button{
+  background:none!important;background-image:none!important;box-shadow:none!important;
+  border:0!important;border-radius:0!important;padding:0!important;margin:0!important;
+  color:inherit!important;-webkit-text-fill-color:currentColor!important;font:inherit!important;text-align:inherit!important;
+}
+:root[data-theme="oat"] #btable td,:root[data-theme="night"] #btable td,
+:root[data-theme="oat"] #btable th,:root[data-theme="night"] #btable th,
+:root[data-theme="oat"] #sctable td,:root[data-theme="night"] #sctable td,
+:root[data-theme="oat"] #sctable th,:root[data-theme="night"] #sctable th,
+:root[data-theme="oat"] #l2table td,:root[data-theme="night"] #l2table td,
+:root[data-theme="oat"] #l2table th,:root[data-theme="night"] #l2table th{padding-left:6px!important;padding-right:6px!important}
 
 </style>
 </body>
