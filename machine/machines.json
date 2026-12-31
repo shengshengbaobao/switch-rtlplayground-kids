@@ -88,6 +88,11 @@
     "pcb": "RTL_4GT_2XGT_SE_V1_01"
   },
   {
+    "machine": "HASIVO_S600W_4GT_1SX_1XGT",
+    "friendly_name": "Hasivo S600W-4GT-1SX-1XGT",
+    "pcb": "S600P_4G_1XTG_1S_PLUS_V1_02"
+  },
+  {
     "machine": "HASIVO_S600W_4GT_2XGT_SE",
     "friendly_name": "Hasivo S600W-4GT-2XGT-SE",
     "pcb": "S600W_4GT_2XGT_SE"
@@ -278,10 +283,20 @@
     "pcb": "2M_PCB23_V2_0"
   },
   {
+    "machine": "KUWFI_HG0801XG_P",
+    "friendly_name": "KuWFi HG0801XG-P",
+    "pcb": "HG0801XG_V1_1"
+  },
+  {
     "machine": "LIANGUO_2G5F4_10G2_V1_01",
     "friendly_name": "Lianguo 2G5F4_10G2 V1.01",
     "pcb": "2G5F4_10G2_V1_01__LOS51",
     "profile_header": "machine/2G5F4_10G2_V1_01__LOS51.h"
+  },
+  {
+    "machine": "LIANGUO_LG_SG13P_2_5G",
+    "friendly_name": "Lianguo LG-SG13P-2.5G",
+    "pcb": "4P_2_5G_V1_3"
   },
   {
     "machine": "LIANGUO_LG_SG4T2",
@@ -324,6 +339,11 @@
     "pcb": "2088500677"
   },
   {
+    "machine": "MERCURY_SE106P_PRO",
+    "friendly_name": "Mercury SE106P Pro",
+    "pcb": "2088501834"
+  },
+  {
     "machine": "MERCURY_SE106_PRO_V1_0",
     "friendly_name": "Mercury SE106 Pro V1.0",
     "pcb": "2088501190"
@@ -337,6 +357,12 @@
     "machine": "MERCURY_SE109_PRO_V1_0",
     "friendly_name": "Mercury SE109 Pro V1.0",
     "pcb": "2088500906"
+  },
+  {
+    "machine": "MERCURY_SE109P_PRO",
+    "friendly_name": "Mercury SE109P Pro",
+    "pcb": "2088501109",
+    "pse_profile": "ip808ar"
   },
   {
     "machine": "MERCUSYS_MS108GS_M2",
@@ -359,6 +385,11 @@
     "pcb": "2M_PCB43_V1_1"
   },
   {
+    "machine": "MOKERLINK_2G04210GSMX",
+    "friendly_name": "MokerLink 2G04210GSMX",
+    "pcb": "S600P_4G_1XTG_1S_PLUS_V1_02"
+  },
+  {
     "machine": "MOKERLINK_2G05110GS",
     "friendly_name": "MokerLink 2G05110GS",
     "pcb": "PCB_SWTG115AS_V1_0_11639"
@@ -378,6 +409,12 @@
     "machine": "MOKERLINK_ZX_SWTGW218AS",
     "friendly_name": "MokerLink ZX-SWTGW218AS",
     "pcb": "PCB_SWTG118AS_V2_0_16029",
+    "separate_sys_led": true
+  },
+  {
+    "machine": "NETCORE_GS9_PB_2122",
+    "friendly_name": "Netcore GS9 PB-2122",
+    "pcb": "PB_2122",
     "separate_sys_led": true
   },
   {
@@ -464,28 +501,28 @@
     "pcb": "FG_8GT_1SX"
   },
   {
+    "machine": "SIRIVISION_S25G1109FP_V1_3",
+    "friendly_name": "Sirivision S25G1109FP V1.3",
+    "pcb": "S25G1109FP_V1_3"
+  },
+  {
+    "machine": "SIRIVISION_S25G2006P_N_V1_1",
+    "friendly_name": "Sirivision S25G2006P-N-V1.1",
+    "pcb": "S25G2006P_N_V1_1"
+  },
+  {
+    "machine": "SIRIVISION_S25G2106FP_V1_1",
+    "friendly_name": "Sirivision S25G2106FP V1.1",
+    "pcb": "S25G2106FP_V1_1"
+  },
+  {
     "machine": "SIRIVISION_S25G2206FP_V1_1",
     "friendly_name": "Sirivision S25G2206FP V1.1",
     "pcb": "S25G2206FP_V1_1"
   },
   {
-    "machine": "SIRIVISION_SR_S25G1006_N",
-    "friendly_name": "Sirivision SR-S25G1006-N",
-    "pcb": "S25G2006P_N_V1_1"
-  },
-  {
-    "machine": "SIRIVISION_SR_S25G2106F",
-    "friendly_name": "Sirivision SR-S25G2106F",
-    "pcb": "S25G2106FP_V1_1"
-  },
-  {
-    "machine": "SIRIVISION_SR_S25G2109F",
-    "friendly_name": "Sirivision SR-S25G2109F",
-    "pcb": "S25G1109FP_V1_3"
-  },
-  {
-    "machine": "SIRIVISION_SR_S25G2206F",
-    "friendly_name": "Sirivision SR-S25G2206F",
+    "machine": "SIRIVISION_SR_S25G2206F_N_V1_2",
+    "friendly_name": "Sirivision SR-S25G2206F-N-V1.2",
     "pcb": "SR_S25G2206F_N_V1_2"
   },
   {

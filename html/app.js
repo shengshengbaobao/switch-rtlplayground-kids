@@ -19,7 +19,7 @@ var LANG = {
         sy_mask2: "Secondary netmask",
         sy_led_ports: "Port LEDs",
         sy_network_reboot: "The switch will reboot after saving the network settings.",
-        sy_mac_error: "Enter a unicast MAC address or leave blank to use the factory address.",
+        sy_mac_error: "Enter a unicast MAC address or leave blank to use the generated address.",
         sy_ip2_error: "Enter a unicast IPv4 address and a valid netmask for secondary management.",
         feature_load_error: "Could not load this page. Select the page again to retry.",
         nav_dash: "Overview",
@@ -173,13 +173,21 @@ var LANG = {
         p_txbias: "TX bias",
         p_txpower: "TX power",
         p_rxpower: "RX power",
-        p_reported: " (module-reported)",
         p_txfault: "TX fault",
         p_txdis: "TX disabled",
         p_rxlos: "RX LOS",
         p_adv: "Advertised capabilities",
         pt_title: "Port configuration",
         pt_conn: "Learned MACs",
+        poe_unavailable: "Unavailable",
+        poe_class: "Class",
+        poe_priority: "PoE priority",
+        poe_high: "High",
+        poe_medium: "Medium",
+        poe_low: "Low",
+        poe_shed: "Off (power limit)",
+        poe_wait: "Waiting for PD",
+        poe_note: "Over budget, low-priority ports switch off first. Ties start with the highest port number. Turn ports back on here.",
         pt_speed: "Speed",
         pt_mtu: "MTU",
         pt_sfp_note: "Use Save to flash to keep SFP speed after reboot.",
@@ -193,7 +201,7 @@ var LANG = {
         stp_hello: "Hello interval (s)",
         stp_maxage: "Max age (s)",
         stp_fwd: "Forward delay (s)",
-        stp_txhold: "BPDU transmit limit",
+        stp_txhold: "BPDU transmit limit (pps)",
         stp_bridge_apply: "Apply bridge settings",
         stp_times_err: "Max age must be between 2 × (Hello interval + 1) and 2 × (forward delay − 1).",
         stp_off_msg: "Spanning tree disabled.",
@@ -299,6 +307,10 @@ var LANG = {
         v_nomember: "Select at least one member port (or delete the VLAN instead)",
         v_members_unavailable: "Could not read VLAN membership. Reload the VLAN page and try again.",
         v_mgmt_q: "Set VLAN {n} as management VLAN?",
+        v_path_q: "Change access to the management VLAN?",
+        v_path_d: "Changing these ports or their PVID may disconnect this page. Check how you will reconnect before continuing.",
+        v_timeout: "The switch did not respond. Check the management connection and reload the VLAN page.",
+        v_lag: "Use the same VLAN mode for all ports in an aggregation group.",
         v_vid_dup: "VLAN ID already exists",
         v_mgmt_d: "Management moves to the selected VLAN. Use the serial console if you lose access.",
         v_mgmt_tt: "Move management to another VLAN before deleting this one.",
@@ -368,6 +380,7 @@ var LANG = {
         bw_in_err: "Ingress limit must be 0.016-10000 Mbit/s",
         bw_out_err: "Egress limit must be 0.016-10000 Mbit/s",
         sc_title: "Storm control",
+        sc_unit: "Rate unit",
         sc_h: "per port and traffic type, empty = off",
         sc_bcast: "Broadcast",
         sc_mcast: "Multicast",
@@ -501,8 +514,9 @@ var LANG = {
         t_failed: "failed: {c}",
         fw_title: "Firmware update",
         fw_intro: "Upload an RTLPlayground image (512 KiB .bin). The image is staged to flash and CRC-checked; on success the switch reboots itself, re-verifies the image and applies it. The startup configuration is preserved.",
+        fw_choose: "Choose file",
         fw_upload: "Upload",
-        fw_checking: "{f}: {n} bytes. Checking...",
+        fw_checking: "{n} bytes. Checking...",
         fw_size_err: "Image is {n} bytes. Expected 524288 bytes (512 KiB).",
         fw_magic_err: "missing bank header / LJMP magic: not a firmware image",
         fw_crc_err: "CRC16 check failed: corrupt image",
@@ -544,7 +558,7 @@ var LANG = {
         sy_mask2: "第二管理子网掩码",
         sy_led_ports: "端口指示灯",
         sy_network_reboot: "保存网络设置后交换机将重启。",
-        sy_mac_error: "请输入单播 MAC 地址，留空时恢复出厂地址。",
+        sy_mac_error: "请输入单播 MAC 地址，留空时使用自动生成的地址。",
         sy_ip2_error: "请输入第二管理地址及有效的子网掩码。",
         feature_load_error: "页面加载失败，请重新选择该页面。",
         nav_dash: "首页",
@@ -698,13 +712,21 @@ var LANG = {
         p_txbias: "TX 偏置电流",
         p_txpower: "TX 光功率",
         p_rxpower: "RX 光功率",
-        p_reported: "（模块报告）",
         p_txfault: "TX 故障",
         p_txdis: "TX 禁用",
         p_rxlos: "RX 信号丢失",
         p_adv: "通告能力",
         pt_title: "端口配置",
         pt_conn: "已学习 MAC 数",
+        poe_unavailable: "不可用",
+        poe_class: "等级",
+        poe_priority: "PoE 优先级",
+        poe_high: "高",
+        poe_medium: "中",
+        poe_low: "低",
+        poe_shed: "超出功率上限，已断电",
+        poe_wait: "等待受电设备",
+        poe_note: "PoE 总功率超限时优先断开低优先级端口。同级先断开编号较大的端口。请在此手动恢复供电。",
         pt_speed: "速率",
         pt_mtu: "MTU",
         pt_sfp_note: "点击「保存到 Flash」可在重启后保留 SFP 速率。",
@@ -718,7 +740,7 @@ var LANG = {
         stp_hello: "Hello 间隔（秒）",
         stp_maxage: "最大老化时间（秒）",
         stp_fwd: "转发延迟（秒）",
-        stp_txhold: "BPDU 发送上限",
+        stp_txhold: "BPDU 发送上限（帧/秒）",
         stp_bridge_apply: "应用网桥设置",
         stp_times_err: "最大老化时间须介于 2 ×（Hello 间隔 + 1）和 2 ×（转发延迟 − 1）之间。",
         stp_off_msg: "生成树已禁用。",
@@ -767,7 +789,7 @@ var LANG = {
         stp_pcs: "路径开销",
         stp_pcs_long: "长格式 (32 bit)",
         stp_pcs_short: "短格式 (16 bit)",
-        stp_bh: "STP 禁用时的 BPDU 处理方式",
+        stp_bh: "禁用时的 BPDU 处理",
         stp_bh_flood: "泛洪",
         stp_bh_filter: "过滤",
         stp_r4: "备份端口",
@@ -825,6 +847,10 @@ var LANG = {
         v_members_unavailable: "未能读取 VLAN 成员，请重新进入 VLAN 页面后重试。",
         v_vid_dup: "该 VLAN ID 已存在",
         v_mgmt_q: "将 VLAN {n} 设为管理 VLAN?",
+        v_path_q: "更改管理 VLAN 的接入方式？",
+        v_path_d: "修改这些端口的成员关系或 PVID 可能导致管理连接中断。请先确认更改后仍能访问交换机。",
+        v_timeout: "交换机未响应，请检查管理连接并重新打开 VLAN 页面。",
+        v_lag: "同一聚合组的端口应选择相同的 VLAN 模式。",
         v_mgmt_d: "管理接口将切换到所选 VLAN。若失去连接，请通过串口控制台恢复。",
         v_mgmt_tt: "删除前，先将管理接口移到其他 VLAN。",
         l2_static_title: "静态 MAC 地址表",
@@ -893,6 +919,7 @@ var LANG = {
         bw_in_err: "入口限速范围为 0.016-10000 Mbit/s",
         bw_out_err: "出口限速范围为 0.016-10000 Mbit/s",
         sc_title: "风暴控制",
+        sc_unit: "速率单位",
         sc_h: "按端口和流量类型设置，留空表示关闭",
         sc_bcast: "广播",
         sc_mcast: "组播",
@@ -1026,8 +1053,9 @@ var LANG = {
         t_failed: "失败: {c}",
         fw_title: "固件升级",
         fw_intro: "上传 RTLPlayground 镜像 (512 KiB 的 .bin)。镜像会写入 Flash 并进行 CRC 校验；成功后交换机自动重启，再次校验并应用镜像。启动配置将被保留。",
+        fw_choose: "选择文件",
         fw_upload: "上传",
-        fw_checking: "{f}: {n} 字节。正在检查...",
+        fw_checking: "{n} 字节。正在检查...",
         fw_size_err: "镜像为 {n} 字节，须为 524288 字节（512 KiB）。",
         fw_magic_err: "缺少 bank 头 / LJMP 魔数: 不是固件镜像",
         fw_crc_err: "CRC16 校验失败: 镜像已损坏",
@@ -1113,7 +1141,6 @@ var S = {
     detail: null,
     tip: null,
     dirty: false,
-    prev: null,
     prevT: 0,
     rates: [],
 };
@@ -1148,25 +1175,36 @@ function esc(s) {
 }
 
 function badge(txt, cls, tip) {
-    return '<span class="badge' + (cls ? " " + cls : "") + '"' + (tip ? ' title="' + esc(tip) + '"' : "") + ">" + esc(txt) + (tip ? " 🛈" : "") + "</span>"
+    var label = esc(txt);
+    return '<span class="badge' + (cls ? " " + cls : "") + '"' + (tip ? ' title="' + esc(tip) + '"' : "") + ">" + label + (tip ? " 🛈" : "") + "</span>"
 }
 
-function linkUp(p) {
-    return p.enabled && p.link && p.link !== "DOWN";
+function linkSpeed(p) {
+    if (!p.enabled || !p.link || p.link === "DOWN") return "";
+    return p.link === "1000M" ? "1G" : p.link;
+}
+
+function setLinkSpeed(el, p) {
+    var speed = linkSpeed(p).replace(/-[HF]D$/, "");
+    if (speed) {
+        if (el.dataset.speed !== speed) el.dataset.speed = speed;
+    } else delete el.dataset.speed;
 }
 
 function linkText(p, duplex) {
     if (!p.enabled) return t("c_off");
-    if (!linkUp(p)) return t("c_down");
-    var speed = p.link === "1000M" ? "1G" : p.link;
+    var speed = linkSpeed(p);
+    if (!speed) return t("c_down");
     if (duplex && typeof p.full_duplex === "boolean") {
         return speed + "/" + t(p.full_duplex ? "c_full" : "c_half");
     }
     return speed;
 }
 
-function linkBadge(p) {
-    return badge(linkText(p, true), linkUp(p) ? "ok" : "");
+function renderLinkBadge(cell, p) {
+    setLinkSpeed(cell, p);
+    var text = linkText(p, true);
+    if (cell.textContent !== text) cell.innerHTML = badge(text);
 }
 
 $("themeSel").value = selectedTheme;
@@ -1186,17 +1224,19 @@ $("langSel").addEventListener("change", function() {
 });
 i18nApply();
 
-var cardFields = "input.in, select.in";
-
 function inputLength(input) {
     if (input.type === "number") return Math.max(input.min.length, input.max.length, 1);
-    return Number(input.getAttribute("size")) || (input.maxLength > 0 ? input.maxLength : input.size);
+    return input.size;
 }
 
-function fitCardControls(card, selector) {
-    if (!card.clientWidth) return;
+function widest(elements) {
+    return Math.max(0, ...Array.from(elements, function(el) {
+        return el.getBoundingClientRect().width;
+    }));
+}
+
+function fitCardControls(card, fields, available) {
     var inputWidth = 0, selectWidth = 0;
-    var fields = card.querySelectorAll(selector);
     var labels = card.querySelectorAll(".row > .lb");
     if (!fields.length && !labels.length) return;
     fields.forEach(function(field) {
@@ -1208,31 +1248,39 @@ function fitCardControls(card, selector) {
         if (field.matches("select")) selectWidth = Math.max(width, selectWidth);
         else inputWidth = Math.max(width, inputWidth);
     });
-    var labelWidth = Math.ceil(Math.max(0, ...Array.from(labels, function(label) {
-        return label.getBoundingClientRect().width;
-    })));
+    var labelWidth = Math.ceil(widest(labels));
+    var needed = labelWidth + parseFloat(getComputedStyle(card).columnGap) + Math.max(inputWidth, selectWidth);
     card.removeAttribute("data-measuring-controls");
-    var shorter = Math.min(inputWidth, selectWidth);
-    var similar = Math.abs(inputWidth - selectWidth) <= Math.max(36, shorter / 4);
-    if (shorter && (similar || card.hasAttribute("data-align-controls")))
-        inputWidth = selectWidth = Math.max(inputWidth, selectWidth);
     card.style.setProperty("--input-width", inputWidth ? inputWidth + "px" : "auto");
     card.style.setProperty("--select-width", selectWidth ? selectWidth + "px" : "auto");
-    if (labels.length)
+    if (labels.length) {
         card.style.setProperty("--row-label-width", labelWidth + "px");
+        card.style.setProperty("--row-columns", needed > available ? "minmax(0,1fr)" : "");
+    }
 }
 
-function observeControlWidths(card) {
-    var selector = card.hasAttribute("data-fit-selects") ? "select.in" : cardFields;
-    var measured = selector + ", .row";
-    var frame;
+function observeControlWidths(group) {
+    var table = group.matches("table");
+    var selector = table ? "td > .in" : ":is(input.in,select.in):not(table *)";
+    var measured = table ? selector : selector + ", .row";
+    var frame, available;
     function resize() {
         if (!frame) frame = requestAnimationFrame(function() {
             frame = 0;
-            fitCardControls(card, selector);
+            if (!group.clientWidth) return;
+            var fields = group.querySelectorAll(selector);
+            if (!table) return fitCardControls(group, fields, available);
+            group.style.removeProperty("--field-min");
+            group.style.setProperty("--field-min", widest(fields) + "px");
         });
     }
-    new ResizeObserver(resize).observe(card);
+    new ResizeObserver(function(entries) {
+        available = entries[0].contentRect.width;
+        resize();
+    }).observe(group);
+    group.addEventListener("input", function(event) {
+        if (event.target.type === "text" && event.target.matches(selector)) resize();
+    });
     new MutationObserver(function(changes) {
         if (changes.some(function(change) {
             var target = change.target.nodeType === 1 ? change.target : change.target.parentElement;
@@ -1241,12 +1289,12 @@ function observeControlWidths(card) {
                     return node.nodeType === 1 && (node.matches(measured) || node.querySelector(measured));
                 });
         })) resize();
-    }).observe(card, {
+    }).observe(group, {
         childList: true, subtree: true, characterData: true, attributes: true,
-        attributeFilter: ["hidden", "label", "min", "max", "maxlength", "size"]
+        attributeFilter: ["hidden", "label", "min", "max", "size", "placeholder"]
     });
 }
-document.querySelectorAll(".match-control-width, [data-fit-selects]").forEach(observeControlWidths);
+document.querySelectorAll(".match-control-width").forEach(observeControlWidths);
 
 /* The firmware shares one output buffer across connections and delimits
  * responses by closing, so the next request must wait for the previous
@@ -1254,56 +1302,66 @@ document.querySelectorAll(".match-control-width, [data-fit-selects]").forEach(ob
 var _q = Promise.resolve();
 var fwUpdating = false;
 
-function api(path, opts, binary) {
-    return new Promise(function(resolve, reject) {
-        _q = _q.then(function() {
-            if (fwUpdating) {
-                reject(new Error(t("fw_busy")));
-                return;
-            }
-            opts = opts || {};
-            var ctl = ("AbortController" in window) ? new AbortController() : null;
-            if (ctl) opts.signal = ctl.signal;
-            var to = setTimeout(function() {
-                if (ctl) ctl.abort()
-            }, 10000);
-            return fetch(path, opts).then(function(r) {
-                if (r.status === 401) {
-                    clearTimeout(to);
-                    if (!fwUpdating) location.href = "/login.html";
-                    throw new Error("auth");
-                }
-                return (binary ? r.blob() : r.text()).then(function(body) {
-                    clearTimeout(to);
-                    resolve({
-                        ok: r.ok,
-                        status: r.status,
-                        body: body
-                    });
-                });
-            }).catch(function(e) {
-                clearTimeout(to);
-                reject(e)
-            });
-        });
+var pendingReads = new Map();
+
+function serial(run) {
+    var job = _q.then(function() {
+        if (fwUpdating) throw new Error(t("fw_busy"));
+        return run();
     });
+    // A failed request must release the slot for the next operation.
+    _q = job.catch(function() {});
+    return job;
 }
 
-function getJSON(p) {
-    return api(p).then(function(r) {
-        if (!r.ok) throw new Error(p + " " + r.status);
-        return JSON.parse(r.body)
-    })
+async function requestBody(path, opts, binary, timeout) {
+    var ctl = new AbortController();
+    var timer = setTimeout(function() { ctl.abort(); }, timeout);
+    try {
+        var response = await fetch(path, {...opts, signal: ctl.signal});
+        var body = await (binary ? response.blob() : response.text());
+        return {ok: response.ok, status: response.status, body: body};
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
-function getText(p) {
-    return api(p).then(function(r) {
-        if (!r.ok) throw new Error(p + " " + r.status);
-        return r.body
-    })
+function api(path, opts, binary) {
+    // A write (including the three mutating GETs) separates read snapshots.
+    var read = !opts && !binary && /^\/[a-z0-9_]+\.json(?:\?|$)/.test(path) && !path.startsWith("/l2_del.json");
+    if (!read) pendingReads.clear();
+    else if (pendingReads.has(path)) return pendingReads.get(path);
+    var job = serial(async function() {
+        var r = await requestBody(path, opts, binary, 10000);
+        if (r.status === 401) {
+            if (!fwUpdating) location.href = "/login.html";
+            throw new Error("auth");
+        }
+        return r;
+    });
+    if (read) {
+        pendingReads.set(path, job);
+        function release() {
+            if (pendingReads.get(path) === job) pendingReads.delete(path);
+        }
+        job.then(release, release);
+    }
+    return job;
 }
 
-var CONF_CMDS = [
+async function getText(path) {
+    var r = await api(path);
+    if (!r.ok) throw new Error(path + " " + r.status);
+    return r.body;
+}
+
+// Share the wire response only. Callers sort and annotate their own rows.
+async function getJSON(path) {
+    return JSON.parse(await getText(path));
+}
+
+var CONF_META = {
+commands: [
     /^ip2\s+(off|(\d{1,3}\.){3}\d{1,3}\s+(\d{1,3}\.){3}\d{1,3})$/,
     /^mac\s+[0-9a-f]{2}(:[0-9a-f]{2}){5}$/i,
     /^led\s+ports\s+(on|off)$/,
@@ -1316,6 +1374,7 @@ var CONF_CMDS = [
     /^netmask\s+(\d{1,3}\.){3}\d{1,3}$/,
     /^syslog\s+(on|off)$/,
     /^poe\s+port\s+[1-8]\s+(on|off)$/,
+    /^poe\s+priority\s+[1-8]\s+(high|medium|low)$/,
     /^syslog\s+ip\s+(\d{1,3}\.){3}\d{1,3}$/,
     /^syslog\s+port\s+\d{1,5}$/,
     /^session\s+\d{1,5}$/,
@@ -1373,11 +1432,42 @@ var CONF_CMDS = [
     /^dhcp\s+snooping\s+trust(\s+\d)+$/,
     /^dhcp\s+snooping\s+trust\s+none$/,
     /^dhcpd\s+(on|off|pool\s+\d{1,3}\s+\d{1,3}|settings\s+[0-9a-f]+)$/i,
-];
+],
+overwrite: [
+    /^poe\s+priority\s+[1-8]\b/,
+    /^dhcpd\s+pool\b/, /^dhcpd\s+settings\b/,
+    /^ip2\b/, /^mac\b/, /^led\s+ports\b/,
+    /^snmp\s+(manager|community)\b/, /^dot1x\s+(guest|server|secret)\b/,
+    /^port\s+\d{1,2}\s+dot1x\s+(action|mab)\b/,
+    /^ip\b/, /^gw\b/, /^netmask\b/, /^hostname\b/,
+    /^syslog\s+ip\b/, /^syslog\s+port\b/, /^dns\s+server\b/, /^passwd\b/, /^session\b/,
+    /^ntp\s+server\b/, /^ntp\s+interval\b/, /^ntp\s+timezone\b/, /^ntp\s+dst\b/,
+    /^reboot\s+schedule\b/,
+    /^vlan\s+\d{1,4}\s+mgmt$/, /^vlan\s+\d{1,4}\b(?!\s+mgmt\b)/,
+    /^pvid\s+\d{1,2}\b/,
+    /^port\s+\d{1,2}\b(?!\s+(name|lldp|dot1x)\b)/, /^port\s+\d{1,2}\s+name\b/,
+    /^sfp\s+\d{1,2}\b/,
+    /^mirror\b/,
+    /^lag\s+\d\b/, /^laghash\s+\d\b/, /^isolate\s+\d{1,2}\b/,
+    /^stp\s+(prio|hello|maxage|fwd|txhold|version|pathcost|bpdu)\b/,
+    /^stp\s+(port\s+\d{1,2}|lag\s+[1-4])\s+(edge|cost|prio|guard|filter|p2p)\b/,
+    /^l2\s+static\s+\d{1,2}\b/, /^wol\s+schedule\s+[1-8]\b/, /^l2\s+aging\b/,
+    /^mld router\b/,
+    /^mtu\s+\d{1,2}\b/, /^storm\s+\d{1,2}\s+(bcast|mcast|ucast|umcast)\b/,
+    /^acl\s+\d{1,2}\b/, /^acl\s+(meter|field)\s+\d{1,2}\b/, /^acl\s+counter\s+\d{1,2}\s+(mode|width)\b/, /^acl\s+gpio\s+([0-3]|polarity)\b/, /^acl\s+default\b/, /^dhcp\s+snooping\s+trust\b/,
+],
+toggle: [
+    /^(igmp|mld|snmp|dot1x)\s+(on|off)$/,
+    /^(dhcpd|dhcp snooping)\s+(on|off)$/,
+    /^(syslog|ntp|stp|lldp)\s+(on|off)$/,
+    /^(poe port [1-8])\s+(on|off)$/,
+    /^(stp\s+(port\s+\d{1,2}|lag\s+[1-4]))\s+(on|off)$/
+]
+};
 
 function isConfCmd(line) {
-    for (var i = 0; i < CONF_CMDS.length; i++)
-        if (CONF_CMDS[i].test(line)) return true;
+    for (var i = 0; i < CONF_META.commands.length; i++)
+        if (CONF_META.commands[i].test(line)) return true;
     return false;
 }
 
@@ -1402,9 +1492,11 @@ function postCmd(cmd, quiet) {
         method: "POST",
         body: cmd
     }).then(function(r) {
-        if (!r.ok) throw new Error(redactSecrets((r.body || "").split("\n")[0]) || t("t_rejected", {
-            c: redactSecrets(cmd)
-        }));
+        if (!r.ok) {
+            var lines = r.body.split("\n");
+            var reason = lines.find(line => line.startsWith("Error: ")) || lines[0];
+            throw new Error(redactSecrets(reason) || t("t_rejected", {c: redactSecrets(cmd)}));
+        }
         if (configLog(cmd)) setDirty(true);
         if (!quiet) toast(t("t_applied", {
             c: redactSecrets(cmd)
@@ -1549,6 +1641,23 @@ var TABS = [{
 ];
 var curTab = "dash";
 var tabHooks = {};
+var tabRevision = 0;
+
+function tabTicket(id) {
+    return {id: id, revision: tabRevision};
+}
+
+function tabTicketCurrent(ticket) {
+    return ticket && ticket.revision === tabRevision && ticket.id === curTab;
+}
+
+function tabLoad(id, path, render) {
+    var ticket = tabTicket(id);
+    if (!tabTicketCurrent(ticket)) return Promise.resolve();
+    return getJSON(path).then(function(data) {
+        if (tabTicketCurrent(ticket)) return render(data, ticket);
+    });
+}
 
 function tabFromHash() {
     var id = location.hash.slice(1);
@@ -1558,6 +1667,7 @@ function tabFromHash() {
 function showTab(id) {
     var old = tabHooks[curTab];
     if (old && old.leave) old.leave();
+    tabRevision++;
     curTab = id;
     var access = id === "acl" || id === "dot1x";
     TABS.forEach(function(tb) {
@@ -1603,36 +1713,51 @@ function loadFeature(id, initialize) {
     return {
         enter: function() {
             if (!loading) {
-                loading = initialize().then(function() {
-                    if (curTab === id) tabHooks[id].enter();
+                var ticket = tabTicket(id);
+                loading = serial(async function() {
+                    if (!tabTicketCurrent(ticket)) {
+                        loading = null;
+                        if (curTab === id) tabHooks[id].enter();
+                        return;
+                    }
+                    await initialize(ticket);
+                    if (tabTicketCurrent(ticket) && tabHooks[id]) tabHooks[id].enter();
+                    else {
+                        loading = null;
+                        if (curTab === id) tabHooks[id].enter();
+                    }
                 }).catch(function() {
                     loading = null;
-                    if (curTab === id) toast(t("feature_load_error"), "err");
+                    if (tabTicketCurrent(ticket)) toast(t("feature_load_error"), "err");
+                    else if (curTab === id) tabHooks[id].enter();
                 });
             }
         }
     };
 }
 
-tabHooks.acl = loadFeature("acl", async function() {
+tabHooks.acl = loadFeature("acl", async function(ticket) {
     var page = await import("/acl.js");
+    if (!tabTicketCurrent(ticket)) return;
     page.setupAcl();
 });
-tabHooks.dot1x = loadFeature("dot1x", async function() {
+tabHooks.dot1x = loadFeature("dot1x", async function(ticket) {
     var page = await import("/dot1x.js");
+    if (!tabTicketCurrent(ticket)) return;
     tabHooks.dot1x = page.initDot1x();
 });
 
 async function updateSfpPage() {
-    if (curTab !== "ports") return;
+    var ticket = tabTicket("ports");
+    if (!tabTicketCurrent(ticket)) return;
     var panel = $("sfp-panel");
     panel.hidden = !S.ports.some(function(port) { return port.isSFP; });
     if (panel.hidden) return;
     try {
-        var page = await import("/sfp.js");
-        if (curTab === "ports") await page.refresh();
+        var page = await serial(function() { return import("/sfp.js"); });
+        if (tabTicketCurrent(ticket)) await page.refresh();
     } catch (error) {
-        if (curTab === "ports") $("sfp-status").textContent = t("feature_load_error");
+        if (tabTicketCurrent(ticket)) $("sfp-status").textContent = t("feature_load_error");
     }
 }
 
@@ -1647,19 +1772,37 @@ $("nav-overlay").addEventListener("click", function() {
 
 var AUTO_REFRESH_MS = 3000,
     IDLE_STOP_MS = 600000,
-    lastInput = Date.now(),
+    lastInput = performance.now(),
     activePollers = new Set();
+
+function paused() {
+    return document.hidden || fwUpdating || performance.now() - lastInput >= IDLE_STOP_MS;
+}
+
+function resumePollers() {
+    if (!paused()) activePollers.forEach(function(poller) { poller.tick(); });
+}
+document.addEventListener("visibilitychange", resumePollers);
 ["mousemove", "mousedown", "keydown", "touchstart", "wheel"].forEach(function(ev) {
     addEventListener(ev, function() {
-        lastInput = Date.now()
-    }, {
-        passive: true
-    });
+        var resume = paused();
+        lastInput = performance.now();
+        if (resume) resumePollers();
+    }, {passive: true});
 });
+
+// Manual refreshes and automatic samples share one load and one render.
+function singleFlight(fn) {
+    function run() {
+        if (!run.pending)
+            run.pending = fn().finally(function() { run.pending = null; });
+        return run.pending;
+    }
+    return run;
+}
 
 function Poller(fn) {
     this.fn = fn;
-    this.pending = false;
 }
 Poller.prototype.start = function() {
     if (activePollers.has(this)) return;
@@ -1667,21 +1810,29 @@ Poller.prototype.start = function() {
     this.tick();
 };
 Poller.prototype.stop = function() {
+    clearTimeout(this.timer);
     activePollers.delete(this);
+    this.again = false;
 };
-Poller.prototype.tick = function() {
-    if (this.pending || document.hidden || Date.now() - lastInput > IDLE_STOP_MS) return;
-    var self = this;
+Poller.prototype.tick = async function() {
+    if (!activePollers.has(this) || paused()) return;
+    if (this.pending) {
+        this.again = true;
+        return;
+    }
+    clearTimeout(this.timer);
     this.pending = true;
-    Promise.resolve().then(function() {
-        if (activePollers.has(self)) return self.fn();
-    }).catch(function() {}).finally(function() {
-        self.pending = false;
-    });
+    try {
+        await this.fn();
+    } catch (error) {
+        // A transient failure is retried on the next scheduled read.
+    } finally {
+        this.pending = false;
+        if (activePollers.has(this) && !paused())
+            this.timer = setTimeout(() => this.tick(), this.again ? 0 : AUTO_REFRESH_MS);
+        this.again = false;
+    }
 };
-setInterval(function() {
-    activePollers.forEach(function(poller) { poller.tick(); });
-}, AUTO_REFRESH_MS);
 
 function byPort(a) {
     return a.sort(function(x, y) {
@@ -1689,51 +1840,40 @@ function byPort(a) {
     })
 }
 
-var statusRequest;
-function pollStatus() {
-    if (statusRequest) return statusRequest;
-    statusRequest = Promise.all([
-        getJSON("/ports.json"),
-        getJSON("/traffic.json")
-    ]).then(function([s,t]) {
-        byPort(s);
-        var traffic = new Map(t.map(function(port) { return [port.port, port]; }));
-        s = s.map(function(port) { return {...port, ...traffic.get(port.port)}; });
-        S.ports = s;
-        var now = Date.now();
+var pollStatus = singleFlight(function() {
+    return getJSON("/ports.json").then(function(ports) {
+        var previous = S.ports;
+        S.ports = byPort(ports);
+        var now = performance.now();
         if (!S.n) {
-            S.n = s.length;
+            S.n = ports.length;
             buildStrip();
         }
-        if (S.prev) {
-            var dt = (now - S.prevT) / 1000;
-            var previous = new Map(S.prev.map(function(port) { return [port.port, port]; }));
-            if (dt > 0.2) s.forEach(function(p) {
-                var q = previous.get(p.port);
-                if (q && p.txG != null && p.rxG != null && q.txG != null && q.rxG != null) {
-                    var tx = BigInt(p.txG) - BigInt(q.txG);
-                    var rx = BigInt(p.rxG) - BigInt(q.rxG);
-                    S.rates[p.port - 1] = {
-                        tx: tx >= 0 ? Number(tx) / dt : null,
-                        rx: rx >= 0 ? Number(rx) / dt : null,
-                    };
-                } else delete S.rates[p.port - 1];
-            });
-        }
-        S.prev = s;
+        var dt = (now - S.prevT) / 1000;
+        if (previous.length && dt > 0.2) ports.forEach(function(p, i) {
+            var q = previous[i];
+            var tx = BigInt(p.txG) - BigInt(q.txG);
+            var rx = BigInt(p.rxG) - BigInt(q.rxG);
+            S.rates[i] = {
+                tx: tx >= 0 ? Number(tx) / dt : null,
+                rx: rx >= 0 ? Number(rx) / dt : null,
+            };
+        });
         S.prevT = now;
         updateStrip();
         var hk = tabHooks[curTab];
         if (hk && hk.status) hk.status();
-    }).finally(function() { statusRequest = null; });
-    return statusRequest;
-}
+    });
+});
 var statusPoller = new Poller(pollStatus);
 statusPoller.start();
 
 function needPorts(fn) {
     if (S.n) return fn();
-    pollStatus().then(fn).catch(function() {});
+    var ticket = tabTicket(curTab);
+    return pollStatus().then(function() {
+        if (tabTicketCurrent(ticket)) return fn();
+    }).catch(function() {});
 }
 
 function portLabel(p) {
@@ -1836,17 +1976,11 @@ function updateStrip() {
         var passable = !p.isSFP || p.enabled;
         el.classList.toggle("dino-cover", passable && behind);
         if (passable) behind = !behind;
-        var up = linkUp(p);
-        el.classList.toggle("up", !!up);
-        if (up) el.style.setProperty("--pc", "var(" + "--s" + p.link.replace(/\-[HF]D$/,"").replace("2.5G","2G5").toLowerCase() + ")");
+        setLinkSpeed(el, p);
         lb.textContent = linkText(p, false);
     });
     if (S.tip != null) portTip(S.tip);
-    if (S.detail != null) {
-        var b = $("mbody");
-        b.innerHTML = "";
-        b.appendChild(detailTable(S.ports[S.detail]));
-    }
+    if (S.detail != null) $("port-details").replaceChildren(detailTable(S.ports[S.detail]));
 }
 
 function pU16(v) {
@@ -1895,14 +2029,13 @@ function sfpDiagnosticRows(p) {
         hasState = false;
     }
     if (ext) {
-        var reported = p.sfp_ddm_inferred ? t("p_reported") : "";
         var tx = calSO(pU16(p.sfp_txpower), p.sfp_txpower_cal) / 10000;
         var rx = calRx(pU16(p.sfp_rxpower), p.sfp_rxpower_cal) / 10000;
         if (hasSfpWord(p.sfp_temp)) rows.push([t("p_temp"), (calSO(pI16(p.sfp_temp), p.sfp_temp_cal) / 256).toFixed(1) + " \u00b0C"]);
         if (hasSfpWord(p.sfp_vcc)) rows.push([t("p_vcc"), (calSO(pU16(p.sfp_vcc), p.sfp_vcc_cal) / 10000).toFixed(2) + " V"]);
-        if (hasSfpWord(p.sfp_txbias)) rows.push([t("p_txbias"), (calSO(pU16(p.sfp_txbias), p.sfp_txbias_cal) / 500).toFixed(1) + " mA" + reported]);
-        if (hasSfpWord(p.sfp_txpower)) rows.push([t("p_txpower"), tx.toFixed(3) + " mW / " + dBm(tx).toFixed(2) + " dBm" + reported]);
-        if (hasSfpWord(p.sfp_rxpower)) rows.push([t("p_rxpower"), rx.toFixed(3) + " mW / " + dBm(rx).toFixed(2) + " dBm" + reported]);
+        if (hasSfpWord(p.sfp_txbias)) rows.push([t("p_txbias"), (calSO(pU16(p.sfp_txbias), p.sfp_txbias_cal) / 500).toFixed(1) + " mA"]);
+        if (hasSfpWord(p.sfp_txpower)) rows.push([t("p_txpower"), tx.toFixed(3) + " mW / " + dBm(tx).toFixed(2) + " dBm"]);
+        if (hasSfpWord(p.sfp_rxpower)) rows.push([t("p_rxpower"), rx.toFixed(3) + " mW / " + dBm(rx).toFixed(2) + " dBm"]);
         if (hasState) rows.push([t("p_txfault"), t((Number(p.sfp_state) & 0x4) ? "c_yes" : "c_no")]);
         if (hasState) rows.push([t("p_txdis"), t((Number(p.sfp_state) & 0x80) ? "c_yes" : "c_no")]);
     }
@@ -1943,7 +2076,13 @@ function detailTable(p) {
     ]));
     var body = tb.createTBody();
     portRows(p).forEach(function([label, text, count]) {
-        var value = h("td", {text: text});
+        var value = h("td");
+        if (label === t("p_state")) setLinkSpeed(value, p);
+        // Keep each module identifier, power reading or advertised mode together.
+        text.split(/(?<=[/,]) /).forEach(function(part, i, parts) {
+            if (i) value.append(" ");
+            value.append(parts.length === 1 ? part : h("span", {class: "detail-part", text: part}));
+        });
         if (count !== undefined) value.title = count;
         body.appendChild(h("tr", null, [h("td", {class: "mut", text: label}), value]));
     });
@@ -1952,7 +2091,9 @@ function detailTable(p) {
 
 function portDetail(i) {
     if (!S.ports[i]) return;
-    modal(t("c_port") + " " + (i + 1), detailTable(S.ports[i]));
+    modal(t("c_port") + " " + (i + 1), h("div", {class: "scrollx", id: "port-details"}, [
+        detailTable(S.ports[i])
+    ]));
     S.detail = i;
 }
 
@@ -2030,8 +2171,9 @@ function renderInfo() {
     updateClock();
     var ntpAddress = S.info.ntp_address;
     $("sy-ntpaddr").textContent = ntpAddress && ntpAddress !== "0.0.0.0" ? ntpAddress : "-";
-    if (S.info.hostname) {
-        $("brandname").textContent = $("brandname").title = document.title = S.info.hostname;
+    if (S.info.hostname && $("brandname").title !== S.info.hostname) {
+        $("brandname").title = document.title = S.info.hostname;
+        $("brandname").innerHTML = esc(S.info.hostname).replace(/[-_.]/g, "$&<wbr>");
         // Remembered per switch (each has its own origin) for the login page tab
         try {
             localStorage.setItem("rtl_host", S.info.hostname);
@@ -2043,22 +2185,19 @@ function renderInfo() {
     $("fhash").textContent = hash ? hash[1] : "";
 }
 
-var infoRequest;
-function pollInfo() {
-    if (infoRequest) return infoRequest;
-    infoRequest = getJSON("/information.json").then(function(j) {
+var pollInfo = singleFlight(function() {
+    return getJSON("/information.json").then(function(j) {
         S.info = j;
         infoSampleTime = performance.now();
         renderInfo()
-    }).finally(function() { infoRequest = null; });
-    return infoRequest;
-}
+    });
+});
 
 var clockPoller = new Poller(pollInfo),
     clockTimer;
 function startClock() {
     clockPoller.start();
-    clockTimer = setInterval(updateClock, 1000);
+    clockTimer = setInterval(function() { if (!paused()) updateClock(); }, 1000);
 }
 function stopClock() {
     clockPoller.stop();
@@ -2067,32 +2206,50 @@ function stopClock() {
 
 var dashVlans = [];
 
-async function getVlans() {
-    var list = await getJSON("/vlanlist.json");
-    while (list.next) {
-        var page = await getJSON("/vlanlist.json?from=" + list.next);
-        if (page.mgmt !== list.mgmt || (page.next && page.next <= list.next))
-            throw new Error(t("v_members_unavailable"));
-        list.vlan.push(...page.vlan);
-        list.next = page.next;
+// Cursor zero (or omitted) ends a list. Never loop on a repeated cursor
+// or combine pages from different management VLANs.
+async function readPages(load, key, first, last) {
+    var list, index = first;
+    for (;;) {
+        var page = await load(index);
+        if (!Array.isArray(page[key]) || (list && page.mgmt !== list.mgmt))
+            throw new Error(t("feature_load_error"));
+        if (!list) list = page;
+        else list[key].push(...page[key]);
+        if (page.next == null || page.next === 0) {
+            delete list.next;
+            return list;
+        }
+        if (!Number.isInteger(page.next) || page.next <= index || page.next > last)
+            throw new Error(t("feature_load_error"));
+        index = page.next;
     }
-    return list;
+}
+
+function getVlans() {
+    var pvid;
+    return readPages(async function(index) {
+        var page = await getJSON("/vlanlist.json" + (index === 1 ? "" : "?from=" + index));
+        if (!Array.isArray(page.pvid) || (pvid && pvid.join() !== page.pvid.join()))
+            throw new Error(t("v_members_unavailable"));
+        pvid = page.pvid;
+        return page;
+    }, "vlan", 1, 4094);
 }
 
 async function dashLoadVlans() {
+    var ticket = tabTicket("dash");
     var list = await getVlans();
     var ports = [];
-    for (var entry of list.vlan) {
-        if (curTab !== "dash") return;
-        var vlan = await getJSON("/vlan.json?vid=" + entry.id).catch(function() { return null; });
-        if (!vlan) continue;
+    for (var vlan of list.vlan) {
+        if (!tabTicketCurrent(ticket)) return;
         vlan.untagged_members.concat(vlan.tagged_members).forEach(function(port) {
             if (!ports[port]) ports[port] = [];
-            ports[port].push(entry.id);
+            ports[port].push(vlan.id);
         });
     }
     dashVlans = ports;
-    if (curTab === "dash") dashStatus();
+    if (tabTicketCurrent(ticket)) dashStatus();
 }
 
 function dashStatus() {
@@ -2102,6 +2259,7 @@ function dashStatus() {
         S.ports.forEach(function(p) {
             var tr = tb.insertRow();
             for (var c = 0; c < 9; c++) tr.insertCell().className = c >= 3 ? "num" : "";
+            tr.insertCell().hidden = true;
             tr.insertCell().appendChild(h("button", {
                 class: "ctl",
                 text: t("st_details"),
@@ -2114,7 +2272,7 @@ function dashStatus() {
         if (!r) return;
         var rt = S.rates[p.port - 1];
         r.cells[0].textContent = portLabel(p);
-        r.cells[1].innerHTML = linkBadge(p);
+        renderLinkBadge(r.cells[1], p);
         r.cells[2].textContent = rangeStr(dashVlans[p.port] || []);
         setPacketCount(r.cells[3], rt && rt.tx != null ? Math.round(rt.tx) : null);
         setPacketCount(r.cells[4], p.txG);
@@ -2129,11 +2287,14 @@ tabHooks.dash = {
         dashStatus();
         startClock();
         Promise.allSettled([pollInfo(), pollStatus()]).then(function() {
-            if (curTab === "dash") return dashLoadVlans();
+            if (curTab !== "dash") return;
+            if (S.info.poe) poePoller.start();
+            return dashLoadVlans();
         }).catch(function() {});
     },
     leave: function() {
         stopClock();
+        poePoller.stop();
         if (ctrPoll) closeModal();
     },
     status: dashStatus,
@@ -2173,6 +2334,19 @@ var SPEED_MAP = {
 function speedLabel(s) {
     if (s === "c_auto") return t("c_auto");
     return s.replace(" full", " " + t("c_full")).replace(" half", " " + t("c_half"));
+}
+
+// Name controls when building the row, using the same translated headers the user sees.
+function labelPortRow(row, group) {
+    var columns = row.closest("table").tHead.rows[0].cells;
+    var prefix = group || t("c_port") + " " + row.cells[0].textContent;
+    row.querySelectorAll("input,select").forEach(function(field) {
+        var index = field.closest("td").cellIndex;
+        var label = columns[index].textContent;
+        if (columns[index].hasAttribute("data-unit")) label = columns[index - 1].textContent + " " + label;
+        if (field.matches(".rate-field select")) label += " " + t("sc_unit");
+        field.setAttribute("aria-label", prefix + " " + label);
+    });
 }
 
 function buildPorts() {
@@ -2229,7 +2403,11 @@ function buildPorts() {
         }));
         var poeCell = tr.insertCell();
         poeCell.id = "ppoe" + i;
+        poeCell.className = "poe-field";
         poeCell.hidden = true;
+        var priority = tr.insertCell();
+        priority.id = "pprio" + i;
+        priority.hidden = true;
         tr.insertCell().appendChild(h("button", {
             class: "ctl",
             text: t("c_apply"),
@@ -2237,42 +2415,92 @@ function buildPorts() {
                 applyPort(i)
             }
         }));
+        labelPortRow(tr);
     });
 }
 
-async function loadPoePorts() {
-    if (!S.info.poe || curTab !== "ports") return;
-    $("pt-poe").hidden = false;
-    var states = await getJSON("/poe.json").catch(function() { return []; });
-    S.ports.forEach(function(port) {
-        var cell = $("ppoe" + (port.port - 1));
-        if (!cell) return;
-        cell.hidden = false;
-        var state = states.find(function(item) { return item.port === port.port; });
-        if (!state || typeof state.admin !== "boolean") {
-            cell.textContent = "–";
-            return;
-        }
-        var input = h("input", {
-            type: "checkbox",
-            "aria-label": t("c_port") + " " + port.port + " PoE",
-            onchange: async function() {
-                this.disabled = true;
-                try {
-                    await postCmd("poe port " + port.port + (this.checked ? " on" : " off"));
-                } catch (error) {
-                    this.checked = state.admin;
-                } finally {
-                    this.disabled = false;
-                }
-                await loadPoePorts();
+var POE_LEVELS = ["high", "medium", "low"];
+
+function poeText(state) {
+    if (!state) return "–";
+    if (typeof state.admin !== "boolean") return t("poe_unavailable");
+    if (state.shed) return t("poe_shed");
+    if (!state.on) return t(state.admin ? "poe_wait" : "c_off");
+    return (state.v * state.ma / 1000).toFixed(1) + " W" +
+        (state.class === 255 ? "" : " · " + t("poe_class") + " " + state.class);
+}
+
+async function changePoe(control, command) {
+    control.disabled = true;
+    try {
+        await postCmd("poe " + command);
+    } catch (error) {
+        if (control.type === "checkbox") control.checked = !control.checked;
+        else control.value = control.dataset.applied;
+    } finally {
+        control.disabled = false;
+        poePoller.tick();
+    }
+}
+
+function renderPoePort(port, state, hasPriority) {
+    var cell = $("ppoe" + (port - 1)), priority = $("pprio" + (port - 1));
+    if (!cell) return;
+    cell.hidden = false;
+    priority.hidden = !hasPriority;
+    if (!state || typeof state.admin !== "boolean") {
+        cell.textContent = priority.textContent = state ? t("poe_unavailable") : "–";
+        return;
+    }
+    var label = t("c_port") + " " + port + " ";
+    var toggle = cell.querySelector("input");
+    if (!toggle) {
+        toggle = h("input", {
+            type: "checkbox", "aria-label": label + "PoE",
+            onchange: function() {
+                changePoe(this, "port " + port + (this.checked ? " on" : " off"));
             }
         });
-        input.checked = state.admin;
-        cell.replaceChildren(h("label", {class: "switch"}, [input, h("i")]));
-        if (state.on) cell.append(" " + (state.v * state.ma / 1000).toFixed(1) + " W");
-    });
+        cell.replaceChildren(h("label", {class: "switch"}, [toggle, h("i")]), h("span"));
+    }
+    if (!toggle.disabled) toggle.checked = state.admin;
+    cell.lastChild.textContent = state.on || state.shed ? poeText(state) : "";
+    if (!hasPriority) return;
+    var select = priority.querySelector("select");
+    if (!select) {
+        select = h("select", {
+            class: "in", "aria-label": label + t("poe_priority"),
+            onchange: function() {
+                changePoe(this, "priority " + port + " " + this.value);
+            }
+        }, POE_LEVELS.map(function(level) {
+            return h("option", {value: level, text: t("poe_" + level)});
+        }));
+        priority.replaceChildren(select);
+    }
+    select.dataset.applied = POE_LEVELS[state.prio];
+    if (!select.disabled && document.activeElement !== select) select.value = select.dataset.applied;
 }
+
+var poePoller = new Poller(function() {
+    var dash = curTab === "dash";
+    return tabLoad(curTab, "/poe.json", function(states) {
+        var hasPriority = states.some(function(s) { return s.prio != null; });
+        if (dash) $("dash-poe").hidden = false;
+        else {
+            $("pt-poe").hidden = false;
+            $("pt-prio").hidden = $("poe-note").hidden = !hasPriority;
+        }
+        S.ports.forEach(function(p, i) {
+            var state = states.find(function(s) { return s.port === p.port; });
+            if (dash) {
+                var cell = $("traffic").tBodies[0].rows[i].cells[9];
+                cell.hidden = false;
+                cell.textContent = poeText(state);
+            } else renderPoePort(p.port, state, hasPriority);
+        });
+    });
+});
 
 function portsStatus() {
     buildPorts();
@@ -2281,7 +2509,7 @@ function portsStatus() {
             el = $("plink" + i);
         var mc = $("pmac" + i);
         if (mc) mc.textContent = p.macs == null ? "–" : parseInt(p.macs, 16) & 0x1fff;
-        if (el) el.innerHTML = linkBadge(p);
+        if (el) renderLinkBadge(el, p);
         var enabled = $("pen" + i);
         if (enabled && !enabled.dataset.dirty) {
             enabled.checked = p.enabled;
@@ -2338,12 +2566,15 @@ tabHooks.ports = {
         needPorts(function() {
             portsStatus();
             var info = S.info.sw_ver ? Promise.resolve() : pollInfo();
-            info.then(loadPoePorts).catch(function() {});
+            info.then(function() {
+                if (curTab === "ports" && S.info.poe) poePoller.start();
+            }).catch(function() {});
         });
         eeePoller.start();
     },
     leave: function() {
         eeePoller.stop();
+        poePoller.stop();
     },
     status: portsStatus,
 };
@@ -2462,6 +2693,7 @@ function stpBuild(ports) {
                 stpApplyPort(p)
             }
         }));
+        labelPortRow(tr, pt.lag ? stpName(pt) : null);
         var sr = st.insertRow();
         sr.insertCell().textContent = stpName(pt);
         ["ro", "st", "db", "dp", "dc", "oe", "op", "pv"].forEach(function(k) {
@@ -2515,10 +2747,8 @@ function stpCnt(c) {
     });
 }
 
-var stpRequest;
-function stpLoad() {
-    if (stpRequest) return stpRequest;
-    stpRequest = getJSON("/stp.json").then(function(s) {
+var stpLoad = singleFlight(function() {
+    return getJSON("/stp.json").then(function(s) {
         s.ports.forEach(stpEnt);
         s.ports.sort(function(a, b) {
             return (a.lag - b.lag) || (a.p - b.p)
@@ -2564,7 +2794,7 @@ function stpLoad() {
         }
         s.ports.forEach(function(pt) {
             var p = stpKey(pt);
-            var trip = (pt.f & STP_PF.TRIP) ? " " + badge(t("stp_trip"), "bad", t("stp_trip_t")) : "";
+            var trip = (pt.f & STP_PF.TRIP) ? badge(t("stp_trip"), "bad", t("stp_trip_t")) : "";
             $("stro" + p).textContent = s.on && pt.role ? t("stp_r" + pt.role) : "-";
             $("stst" + p).innerHTML = s.on ? (pt.lk ? badge(t("stp_s" + pt.st), pt.st === 3 ? "ok" : "") : badge(t("stp_nolink"))) + trip : "-";
             $("stdb" + p).textContent = s.on ? fmtBridge(pt.db) : "-";
@@ -2585,10 +2815,9 @@ function stpLoad() {
             $("stfi" + p).value = v.filter;
             $("stpp" + p).value = v.p2p;
         });
-        if ($("stpcntd").open) return getJSON("/stpcnt.json").then(stpCnt);
-    }).catch(function() {}).finally(function() { stpRequest = null; });
-    return stpRequest;
-}
+        if (curTab === "stp" && $("stpcntd").open) return getJSON("/stpcnt.json").then(stpCnt);
+    }).catch(function() {});
+});
 
 function stpApplyPort(p) {
     var cur = null;
@@ -2633,7 +2862,7 @@ async function stpWriteBridge(commands, reloadFields) {
     stpBridgeWriting = true;
     stpBridgeLock(true);
     await postCmds(commands).catch(function() {});
-    await stpRequest;
+    await stpLoad.pending;
     if (reloadFields) delete $("stpbridge").dataset.dirty;
     stpBridgeWriting = false;
     await stpLoad();
@@ -2688,7 +2917,8 @@ $("stpen").addEventListener("change", function() {
     }));
 })();
 $("stpcntd").addEventListener("toggle", function() {
-    if (this.open) stpLoad()
+    if (this.open && !stpLoad.pending)
+        getJSON("/stpcnt.json").then(stpCnt).catch(reportCmdError);
 });
 var stpPoller = new Poller(stpLoad);
 tabHooks.stp = {
@@ -2765,7 +2995,7 @@ var ctrPoll = null;
 
 function showCounters(port) {
     var body = h("div", {class: "stack"});
-    var bar = h("div", {class: "actions"});
+    var bar = h("div", {class: "picks"});
     var nz = h("input", {
         type: "checkbox",
         checked: ""
@@ -2773,18 +3003,16 @@ function showCounters(port) {
     var auto = h("input", {
         type: "checkbox"
     });
-    bar.appendChild(h("label", null, [nz, document.createTextNode(" " + t("st_nonzero"))]));
-    bar.appendChild(h("label", null, [auto, document.createTextNode(" " + t("st_autoref"))]));
+    bar.appendChild(h("label", null, [nz, document.createTextNode(t("st_nonzero"))]));
+    bar.appendChild(h("label", null, [auto, document.createTextNode(t("st_autoref"))]));
     var wrap = h("div", {
         class: "scrollx"
     });
     body.appendChild(bar);
     body.appendChild(wrap);
 
-    var request;
-    function load() {
-        if (request) return request;
-        request = getJSON("/counters.json?port=" + port).then(function(s) {
+    var load = singleFlight(function() {
+        return getJSON("/counters.json?port=" + port).then(function(s) {
             var rows = decodeCounters(s);
             var tb = h("table", {
                 class: "t"
@@ -2801,7 +3029,7 @@ function showCounters(port) {
                 if (nz.checked && r[1] === 0n) return;
                 var octets = MIB_OCTETS.has(r[0]);
                 rowsBody.appendChild(h("tr", null, [h("td", {
-                    text: r[0]
+                    html: esc(r[0]).replace(/\d+-\d+/g, '<span class="nowrap">$&</span>')
                 }), h("td", {
                     class: "mono",
                     text: octets ? r[1].toString() : formatPacketCount(r[1]),
@@ -2812,9 +3040,8 @@ function showCounters(port) {
             wrap.appendChild(tb);
         }).catch(function() {
             wrap.textContent = t("st_fail");
-        }).finally(function() { request = null; });
-        return request;
-    }
+        });
+    });
     nz.addEventListener("change", load);
     var poller = new Poller(load);
     auto.addEventListener("change", function() {
@@ -2855,7 +3082,7 @@ function rangeStr(list) {
     return parts.join(", ");
 }
 
-var vlanEntries = new Map(), vlanSelected, vlanManagement;
+var vlanEntries = new Map(), vlanSelected, vlanManagement, vlanLags;
 
 function vlanRename(entry) {
     var input = h("input", {
@@ -2896,10 +3123,8 @@ function vlanRow(entry) {
         text: String(entry.id) + (management ? " (" + t("v_mgmt") + ")" : "")
     }));
     tr.insertCell().textContent = entry.name || "";
-    var d = entry.members;
-    var values = d ? [d.tagged_members.concat(d.untagged_members), d.tagged_members, d.untagged_members, d.pvid] : [];
-    for (var i = 0; i < 4; i++)
-        tr.insertCell().textContent = d ? rangeStr(values[i].sort()) : "?";
+    for (var ports of [entry.tagged_members.concat(entry.untagged_members), entry.tagged_members, entry.untagged_members, entry.pvid])
+        tr.insertCell().textContent = rangeStr(ports.sort());
     var actions = h("span", {class: "actions"});
     var cell = tr.insertCell();
     cell.onclick = function(e) { e.stopPropagation(); };
@@ -2927,6 +3152,10 @@ async function vlanUpdate(command, select = vlanSelected?.id) {
     if (tab.inert) return;
     tab.inert = true;
     $("vapply").disabled = $("vlan_add").disabled = true;
+    vlanSelect(null);
+    vlanEntries.clear();
+    $("vtable").tBodies[0].replaceChildren();
+    $("vempty").hidden = true;
     try {
         if (command) {
             closeModal();
@@ -2935,37 +3164,60 @@ async function vlanUpdate(command, select = vlanSelected?.id) {
                 toast(t("t_cmds", {n: command.split("\n").length}), "ok");
             } catch (error) {
                 // Earlier commands in a batch may already have taken effect.
-                reportCmdError(error);
+                if (error.name === "AbortError") toast(t("v_timeout"), "err");
+                else reportCmdError(error);
+                if (!S.dirty && await readPendingChanges()) setDirty(true);
             }
         }
-        vlanSelect(null);
-        vlanEntries.clear();
-        $("vtable").tBodies[0].replaceChildren();
-        $("vempty").hidden = true;
         var list = await getVlans();
+        if (curTab !== "vlan") return;
+        if (list.pvid.length !== S.n) throw new Error();
+        vlanLags = (await getJSON("/lag.json")).lags;
+        if (curTab !== "vlan") return;
         vlanManagement = list.mgmt;
         $("vempty").hidden = !!list.vlan.length;
-        for (var entry of list.vlan) {
-            if (curTab !== "vlan") return;
-            entry.members = await getJSON("/vlan.json?vid=" + entry.id).catch(function() { return null; });
-            vlanEntries.set(entry.id, entry);
-            vlanRow(entry);
+        for (var item of list.vlan) {
+            item.pvid = [];
+            vlanEntries.set(item.id, item);
         }
+        list.pvid.forEach(function(vid, index) {
+            vlanEntries.get(vid)?.pvid.push(index + 1);
+        });
+        list.vlan.forEach(vlanRow);
         $("vlan_add").disabled = false;
-        if (list.vlan.some(function(v) { return !v.members; })) throw new Error();
         vlanSelect(vlanEntries.get(select) || list.vlan[0]);
         $("vapply").disabled = !vlanSelected;
     } catch (error) {
-        toast(t("v_members_unavailable"), "err");
+        toast(t(error.name === "AbortError" ? "v_timeout" : "v_members_unavailable"), "err");
     } finally {
         tab.inert = false;
     }
 }
 
+function segments(id, label, options) {
+    return h("span", {class: "seg", id: id, role: "group", "aria-label": label},
+        options.map(function([text, name], i) {
+            return h("button", {
+                type: "button", text: text, value: i,
+                "aria-label": name || text, "aria-pressed": i === 0,
+                onclick: function() { segSet(id, i); }
+            });
+        }));
+}
+
+function segSet(id, value) {
+    Array.from($(id).children).forEach(function(button, i) {
+        button.setAttribute("aria-pressed", i === value);
+    });
+}
+
+function segVal(id) {
+    return Number($(id).querySelector('[aria-pressed="true"]').value);
+}
+
 function buildVlanEdit() {
     var table = $("vedit"), tb = table.tBodies[0];
     if (tb.rows.length || !S.n) return;
-    table.style.setProperty("--vlan-columns", S.n + 1);
     var hd = table.createTHead().insertRow();
     hd.appendChild(h("th", {scope: "col", text: t("c_field")}));
     var rN = tb.insertRow();
@@ -2974,56 +3226,31 @@ function buildVlanEdit() {
     rM.insertCell().textContent = t("v_member");
     var rP = tb.insertRow();
     rP.insertCell().textContent = t("v_pvid");
-    for (var p = 1; p <= S.n; p++)(function(p) {
+    for (var p = 1; p <= S.n; p++) {
         hd.appendChild(h("th", {scope: "col", text: p}));
-        var seg = h("span", {
-            class: "seg",
-            id: "vm" + p
-        });
-        ["-", "U", "T"].forEach(function(s, ix) {
-            seg.appendChild(h("button", {
-                text: s,
-                "data-v": ix,
-                onclick: function() {
-                    seg.querySelectorAll("button").forEach(function(b) {
-                        b.classList.remove("on")
-                    });
-                    this.classList.add("on");
-                }
-            }));
-        });
-        seg.children[0].classList.add("on");
-        rN.insertCell().appendChild(document.createTextNode((S.ports.filter(x => x.port == p)[0]).name));
+        var seg = segments("vm" + p, t("c_port") + " " + p + " VLAN", [
+            ["-", t("c_offc")], ["U", t("v_untagged")], ["T", t("v_tagged")]
+        ]);
+        rN.insertCell().textContent = S.ports[p - 1].name;
         rM.insertCell().appendChild(seg);
         rP.insertCell().appendChild(h("span", {
             id: "vp" + p
         }));
-    })(p);
-}
-
-function segVal(p) {
-    return Number($("vm" + p).querySelector("button.on").getAttribute("data-v"));
-}
-
-function segSet(p, v) {
-    $("vm" + p).querySelectorAll("button").forEach(function(b, i) {
-        b.classList.toggle("on", i === v)
-    });
+    }
 }
 
 function vlanSelect(entry) {
     if (vlanSelected) vlanSelected.row.classList.remove("sel");
     vlanSelected = entry;
-    var d = entry && entry.members;
     if (entry) entry.row.classList.add("sel");
     $("vtitle").textContent = entry ? "VLAN " + entry.id + (entry.name ? " (" + entry.name + ")" : "") : "";
     for (var p = 1; p <= S.n; p++) {
-        segSet(p, !d ? 0 : d.tagged_members.includes(p) ? 2 : d.untagged_members.includes(p) ? 1 : 0);
-        $("vp" + p).textContent = d ? t(d.pvid.includes(p) ? "v_pvid_yes" : "v_pvid_no") : "";
+        segSet("vm" + p, !entry ? 0 : entry.tagged_members.includes(p) ? 2 : entry.untagged_members.includes(p) ? 1 : 0);
+        $("vp" + p).textContent = entry ? t(entry.pvid.includes(p) ? "v_pvid_yes" : "v_pvid_no") : "";
     }
     $("vmgmtpromote").checked = !!entry && entry.id === vlanManagement;
-    $("vmgmtpromote").disabled = !d || $("vmgmtpromote").checked;
-    $("vedit").inert = !d;
+    $("vmgmtpromote").disabled = !entry || $("vmgmtpromote").checked;
+    $("vedit").inert = !entry;
 }
 
 function vlan2str(i, n, t, u) {
@@ -3037,7 +3264,7 @@ function vlanApply() {
         tagged = [],
         untagged = [];
     for (var p = 1; p <= S.n; p++) {
-        var mode = segVal(p);
+        var mode = segVal("vm" + p);
         if (mode === 1) untagged.push(p);
         if (mode === 2) tagged.push(p);
     }
@@ -3045,33 +3272,48 @@ function vlanApply() {
         toast(t("v_nomember"), "err");
         return;
     }
-    var taggedPorts = new Set(tagged);
-    var untaggedPorts = new Set(untagged);
-    for (var entry of vlanEntries.values()) {
-        if (entry.id === vid) continue;
-        var previous = entry.members.untagged_members;
-        var remaining = previous.filter(function(port) { return !untagged.includes(port); });
-        var rowTagged = entry.members.tagged_members;
-        remaining.forEach(function(port) { untaggedPorts.add(port); });
-        rowTagged.forEach(function(port) { taggedPorts.add(port); });
-        if (remaining.length !== previous.length)
-            cmds.push(vlan2str(entry.id, entry.name, rowTagged, remaining));
-    }
-    var current = vlanSelected.members;
-    if (tagged.join() !== current.tagged_members.join() || untagged.join() !== current.untagged_members.join())
+    var current = vlanSelected;
+    var moved = untagged.filter(port => !current.untagged_members.includes(port));
+    var management = vlanEntries.get(vlanManagement);
+    var affected = !vlanManagement || vid === vlanManagement;
+    var changed = tagged.join() !== current.tagged_members.join() ||
+        untagged.join() !== current.untagged_members.join();
+    if (changed) {
+        for (var lag of vlanLags) {
+            if (lag.members.some(port => segVal("vm" + port) !== segVal("vm" + lag.members[0]))) {
+                toast(t("v_lag"), "err");
+                return;
+            }
+        }
+        // Establish the new membership before removing the old untagged path.
         cmds.push(vlan2str(vid, vlanSelected.name, tagged, untagged));
-    for (const port of taggedPorts)
-        if (!untaggedPorts.has(port) && (tagged.includes(port) || current.untagged_members.includes(port)))
+    }
+    for (var row of vlanEntries.values()) {
+        if (!moved.length) break;
+        if (row === current) continue;
+        var remaining = row.untagged_members.filter(port => !moved.includes(port));
+        if (remaining.length !== row.untagged_members.length) {
+            cmds.push(vlan2str(row.id, row.name, row.tagged_members, remaining));
+            if (row === management) affected = true;
+        }
+    }
+    for (var port of current.pvid) {
+        if (!untagged.includes(port) && (current.untagged_members.includes(port) ||
+            (current.tagged_members.includes(port) && !tagged.includes(port))))
             cmds.push("pvid " + port + " 0");
-    for (const port of untagged)
-        if (!current.pvid.includes(port)) cmds.push("pvid " + port + " " + vid);
-    // Change management last, as this can move the switch to another VLAN.
-    if ($("vmgmtpromote").checked && vid !== vlanManagement) {
-        cmds.push("vlan " + vid + " mgmt");
-        confirmModal(t("v_mgmt_q", {n: vid}), t("v_mgmt_d"), function() {
-            vlanUpdate(cmds.join("\n"), vid);
-        });
-    } else if (cmds.length) vlanUpdate(cmds.join("\n"));
+    }
+    for (var port of moved) {
+        if (current.pvid.includes(port)) continue;
+        cmds.push("pvid " + port + " " + vid);
+        if (management?.pvid.includes(port)) affected = true;
+    }
+    var promote = $("vmgmtpromote").checked && vid !== vlanManagement;
+    if (promote) cmds.push("vlan " + vid + " mgmt");
+    if (!cmds.length) return;
+    var apply = () => vlanUpdate(cmds.join("\n"), vid);
+    if (promote) confirmModal(t("v_mgmt_q", {n: vid}), t("v_mgmt_d"), apply);
+    else if (affected) confirmModal(t("v_path_q"), t("v_path_d"), apply);
+    else apply();
 }
 $("vapply").addEventListener("click", vlanApply);
 $("vlan_add").addEventListener("click", function() {
@@ -3129,37 +3371,26 @@ var l2Rows = [],
     l2SortDir = -1,
     l2Gen = 0;
 
-function l2Load() {
-    var seen = {},
-        all = [],
-        idx = 0,
-        guard = 0,
-        gen = ++l2Gen;
-
-    function step() {
-        return getJSON("/l2.json?idx=" + idx).then(function(s) {
-            if (gen !== l2Gen) throw new Error("stale");
-            if (!s.length) return all;
-            var wrapped = false;
-            s.forEach(function(e) {
-                e.idx = parseInt(e.idx, 16);
-                if (seen[e.idx]) {
-                    wrapped = true;
-                    return;
-                }
-                seen[e.idx] = 1;
-                e.vlan = parseInt(e.vlan, 16);
-                e.stat = e.type === "s";
-                e.pport = e.port === 0 ? "CPU" : e.port;
-                e.where = e.lag ? t("lag_group", {n: e.lag}) : String(e.pport);
-                all.push(e);
-            });
-            if (wrapped || ++guard > 140) return all;
-            idx = s[s.length - 1].idx + 1;
-            return step();
-        });
+async function l2Load() {
+    var all = [], idx = 0, gen = ++l2Gen;
+    while (idx < 4096) {
+        var page = await getJSON("/l2.json?idx=" + idx);
+        if (gen !== l2Gen) throw new Error("stale");
+        if (!page.length) break;
+        for (var e of page) {
+            e.idx = parseInt(e.idx, 16);
+            // A lower index marks wrap even if the first MAC has aged out.
+            if (e.idx < idx) return all;
+            if (!Number.isInteger(e.idx) || e.idx >= 4096) throw new Error(t("l2_failed"));
+            idx = e.idx + 1;
+            e.vlan = parseInt(e.vlan, 16);
+            e.stat = e.type === "s";
+            e.pport = e.port === 0 ? "CPU" : e.port;
+            e.where = e.lag ? t("lag_group", {n: e.lag}) : String(e.pport);
+            all.push(e);
+        }
     }
-    return step();
+    return all;
 }
 
 function l2Key(e) {
@@ -3394,7 +3625,9 @@ function l2Render() {
             title: t("l2_del_t"),
             "aria-label": t("l2_del_t"),
             onclick: function() {
-                getJSON("/l2_del.json?idx=" + e.idx).then(function() {
+                getJSON("/l2_del.json?idx=" + e.idx).then(function(reply) {
+                    if (curTab !== "l2") return;
+                    if (!reply.result) return l2Fetch();
                     l2Rows = l2Rows.filter(function(x) {
                         return x !== e
                     });
@@ -3478,42 +3711,26 @@ function buildMirror() {
         text: t("c_port") + " " + p
     }));
     var ports = $("mirror-ports");
-    for (var q = 1; q <= S.n; q++)(function(q) {
+    for (var q = 1; q <= S.n; q++) {
         var label = t("c_port") + " " + q;
-        var seg = h("span", {
-            class: "seg",
-            id: "mm" + q
-        });
-        ["-", "RX", "TX", t("m_both")].forEach(function(s, ix) {
-            seg.appendChild(h("button", {
-                text: s,
-                "data-v": ix,
-                onclick: function() {
-                    seg.querySelectorAll("button").forEach(function(b) {
-                        b.classList.remove("on")
-                    });
-                    this.classList.add("on");
-                }
-            }));
-        });
-        seg.children[0].classList.add("on");
-        ports.appendChild(h("div", { class: "mirror-port", role: "group", "aria-label": label }, [
-            h("span", { class: "small mut", text: label }), seg
+        var seg = segments("mm" + q, label, [
+            ["-", t("c_offc")], ["RX"], ["TX"], [t("m_both")]
+        ]);
+        ports.appendChild(h("div", {class: "mirror-port"}, [
+            h("span", { class: "lb", text: label }), seg
         ]));
-    })(q);
+    }
 }
 
 function mirrorLoad() {
-    return getJSON("/mirror.json").then(function(m) {
+    return tabLoad("port-control", "/mirror.json", function(m) {
         buildMirror();
         $("mstate").textContent = t(m.enabled ? "m_active" : "c_off");
         $("mstate").className = "badge " + (m.enabled ? "ok" : "");
         if (m.enabled) $("mport").value = m.mirrorPort;
         for (var p = 1; p <= S.n; p++) {
             var v = (m.mirror_rx.includes(p) ? 1 : 0) + (m.mirror_tx.includes(p) ? 2: 0);
-            $("mm" + p).querySelectorAll("button").forEach(function(b, i) {
-                b.classList.toggle("on", i === v)
-            });
+            segSet("mm" + p, v);
         }
         $("mapply").disabled = false;
         $("moff").disabled = false;
@@ -3525,7 +3742,7 @@ $("mapply").addEventListener("click", function() {
         any = false;
     for (var p = 1; p <= S.n; p++) {
         if (String(p) === mp) continue;
-        var v = Number($("mm" + p).querySelector("button.on").getAttribute("data-v"));
+        var v = segVal("mm" + p);
         if (v === 1) {
             cmd += " " + p + "r";
             any = true;
@@ -3622,7 +3839,7 @@ function buildIso() {
 }
 
 function isoLoad() {
-    return getJSON("/isolation.json").then(function(s) {
+    return tabLoad("port-control", "/isolation.json", function(s) {
         var allow = new Map(s.map(function(row) { return [row.port, new Set(row.allow)]; }));
         if (S.ports.some(function(port) { return !allow.has(port.port); }))
             throw new Error(t("feature_load_error"));
@@ -3710,16 +3927,18 @@ function buildLag() {
         var card = h("fieldset", {class: "card match-control-width"});
         card.appendChild(h("h2", { text: t("lag_group", {n: g}) }));
         var ms = h("select", { class: "in", id: "lgm" + g });
+        var status = h("p", {id: "lgs" + g});
         ms.appendChild(h("option", { value: "static", text: t("lag_static") }));
         ms.appendChild(h("option", { value: "lacp", text: "LACP" }));
         ms.addEventListener("change", function() {
-            $("lgs" + g).textContent = ms.value === "lacp" ? t("lacp_hint") : ""
+            status.className = "small mut";
+            status.textContent = ms.value === "lacp" ? t("lacp_hint") : "";
         });
         card.appendChild(h("label", {class: "row"}, [
             h("span", {class: "lb", text: t("lag_mode")}), ms
         ]));
-        card.appendChild(h("p", {class: "mono", id: "lgs" + g}));
-        var pr = h("span", {class: "picks small"});
+        card.appendChild(status);
+        var pr = h("span", {class: "picks"});
         for (var p = 1; p <= S.n; p++) {
             pr.appendChild(h("label", null, [
                 h("input", {type: "checkbox",id: "lg" + g + "p" + p}), 
@@ -3730,7 +3949,7 @@ function buildLag() {
             h("span", {class: "lb", id: "lg-ports-" + g, text: t("c_port")}), pr
         ]));
 
-        var hr = h("span", {class: "picks small"});
+        var hr = h("span", {class: "picks"});
         HASHF.forEach(function(f) {
             hr.appendChild(h("label", null, [h("input", {
                 type: "checkbox",
@@ -3752,7 +3971,7 @@ function buildLag() {
 }
 
 function lagLoad() {
-    return getJSON("/lag.json").then(function(s) {
+    return tabLoad("link-control", "/lag.json", function(s) {
         buildLag();
         var lagPortOwner = Array(S.n + 1).fill(0);
         s.lags.forEach(function(l) {
@@ -3769,7 +3988,9 @@ function lagLoad() {
             };
             
             $("lgm" + g).value = l.type;
-            $("lgs" + g).textContent = l.type == "lacp" ? t("lacp_agg") + " " + (l.valid ? l.aggregator : "(" + t("lacp_neg") + ")") + ", " + t("lacp_members") + " " + l.active_members.join(" ") : "";
+            var status = $("lgs" + g);
+            status.className = "mono";
+            status.textContent = l.type == "lacp" ? t("lacp_agg") + " " + (l.valid ? l.aggregator : "(" + t("lacp_neg") + ")") + ", " + t("lacp_members") + " " + l.active_members.join(" ") : "";
             var hash = parseInt(l.hash, 16);
             HASHF.forEach(function(f, i) {
                 $("lg" + g + "h" + f).checked = !!((hash >> i) & 1)
@@ -3851,7 +4072,7 @@ tabHooks["link-control"] = {
 };
 
 function lldpLoad() {
-    return getJSON("/lldp.json").then(function(s) {
+    return tabLoad("link-control", "/lldp.json", function(s) {
         $("lldp_en").checked = s.on;
         $("lldp_en").disabled = false;
         var tb = $("lldp_table").tBodies[0];
@@ -3872,6 +4093,7 @@ function lldpLoad() {
             sw.firstChild.checked = p.permitted;
             tr.insertCell().appendChild(sw);
             tr.insertCell().textContent = p.name;
+            labelPortRow(tr);
         });
     });
 }
@@ -3888,8 +4110,7 @@ $("lldp_en").addEventListener("change", function() {
 });
 function eeeLoad() {
     if (curTab !== "ports") return;
-    return getJSON("/eee.json").then(function(s) {
-        if (curTab !== "ports") return;
+    return tabLoad("ports", "/eee.json", function(s) {
         var tb = $("etable").tBodies[0];
         byPort(s);
         var layout = JSON.stringify(s.map(function(p) { return [p.port, p.isSFP]; }));
@@ -3911,6 +4132,7 @@ function eeeLoad() {
                             .then(eeeLoad).catch(function() {});
                     }}), h("i")
                 ]));
+                labelPortRow(tr);
             });
         }
         s.forEach(function(p, i) {
@@ -3927,7 +4149,7 @@ function eeeLoad() {
 var eeePoller = new Poller(eeeLoad);
 
 function bwLoad(port) {
-    return getJSON("/bandwidth.json").then(function(s) {
+    return tabLoad("bw", "/bandwidth.json", function(s) {
         var tb = $("btable").tBodies[0];
         if (!port) tb.replaceChildren();
         byPort(s).forEach(function(p) {
@@ -3977,6 +4199,7 @@ function bwLoad(port) {
                     bwApply(n)
                 }
             }));
+            labelPortRow(tr);
         });
     });
 }
@@ -4023,7 +4246,7 @@ var SC_TYPES = ["bcast", "mcast", "ucast", "umcast"],
     scSig = "";
 
 function scLoad() {
-    return getJSON("/storm.json").then(function(s) {
+    return tabLoad("bw", "/storm.json", function(s) {
         var tb = $("sctable").tBodies[0];
         byPort(s);
         var sig = s.map(function(p) {
@@ -4055,6 +4278,7 @@ function scLoad() {
                         scApply(n)
                     }
                 }));
+                labelPortRow(tr);
             });
         }
         s.forEach(function(p) {
@@ -4318,10 +4542,7 @@ $("dhcp-snoop-apply").addEventListener("click", function() {
 });
 
 function dnsLoad() {
-    return api("/cmd", {
-        method: "POST",
-        body: "dns"
-    }).then(function(r) {
+    return postCmd("dns", true).then(function(r) {
         var m = r.body.match(/DNS servers ([\d.]+) ([\d.]+), from DHCP ([\d.]+)/);
         if (!m) return;
 
@@ -4333,7 +4554,7 @@ function dnsLoad() {
         $("sy-dnsdhcp").textContent = m[3] === "0.0.0.0" ? "" : t("sy_dns_dhcp", {
             ip: m[3]
         });
-    }).catch(function() {});
+    }).catch(reportCmdError);
 }
 
 function cfgParseKnown(txt) {
@@ -4604,9 +4825,9 @@ async function syslogLoad(commands) {
     syslogState = null;
     try {
         if (commands) await postCmds(commands).catch(function() {});
-        var status = (await postCmd("syslog", true)).body.trim();
+        var [response] = await Promise.all([postCmd("syslog", true), pollInfo()]);
+        var status = response.body.trim();
         var running = /^Current syslog status: (disabled|enabled, sending to [\d.]+:\d+)$/.exec(status);
-        await pollInfo();
         var server = /^([\d.]+):(\d+)$/.exec(S.info.syslog_server || "");
         if (!running || !server) throw new Error(t("feature_load_error"));
         var enabled = running[1] !== "disabled";
@@ -4894,10 +5115,7 @@ function tzText(m) {
 var ntpApplied = [];
 
 function ntpLoad(reload) {
-    return api("/cmd", {
-        method: "POST",
-        body: "ntp"
-    }).then(function(r) {
+    return Promise.all([postCmd("ntp", true), pollInfo()]).then(function([r]) {
         var m = r.body.match(/NTP (on|off), server (\S*), address ([\d.]+), interval (\d+) min, timezone ([+-]\d\d:\d\d), dst (\w+)/);
         if (!m) return;
         ntpApplied = ["ntp server " + m[2], "ntp interval " + m[4],
@@ -4912,7 +5130,7 @@ function ntpLoad(reload) {
             zone.appendChild(h("option", { value: m[5], text: "UTC" + m[5] }));
         zone.value = m[5];
         $("sy-dst").value = m[6];
-    }).then(pollInfo).catch(function() {});
+    }).catch(reportCmdError);
 }
 [-720, -660, -600, -570, -540, -480, -420, -360, -300, -240, -210, -180, -120, -60, 0, 60, 120, 180, 210, 240, 270, 300, 330, 345,
     360, 390, 420, 480, 525, 540, 570, 600, 630, 660, 720, 765, 780, 840
@@ -5058,30 +5276,6 @@ tabHooks.system = {
     },
 };
 
-var CONF_OVERWRITE = [
-    /^dhcpd\s+pool\b/, /^dhcpd\s+settings\b/,
-    /^ip2\b/, /^mac\b/, /^led\s+ports\b/,
-    /^snmp\s+(manager|community)\b/, /^dot1x\s+(guest|server|secret)\b/,
-    /^port\s+\d{1,2}\s+dot1x\s+(action|mab)\b/,
-    /^ip\b/, /^gw\b/, /^netmask\b/, /^hostname\b/,
-    /^syslog\s+ip\b/, /^syslog\s+port\b/, /^dns\s+server\b/, /^passwd\b/, /^session\b/,
-    /^ntp\s+server\b/, /^ntp\s+interval\b/, /^ntp\s+timezone\b/, /^ntp\s+dst\b/,
-    /^reboot\s+schedule\b/,
-    /^vlan\s+\d{1,4}\s+mgmt$/, /^vlan\s+\d{1,4}\b(?!\s+mgmt\b)/,
-    /^pvid\s+\d{1,2}\b/,
-    /^port\s+\d{1,2}\b(?!\s+(name|lldp|dot1x)\b)/, /^port\s+\d{1,2}\s+name\b/,
-    /^sfp\s+\d{1,2}\b/,
-    /^mirror\b/,
-    /^lag\s+\d\b/, /^laghash\s+\d\b/, /^isolate\s+\d{1,2}\b/,
-    /^stp\s+(prio|hello|maxage|fwd|txhold|version|pathcost|bpdu)\b/,
-    /^stp\s+(port\s+\d{1,2}|lag\s+[1-4])\s+(edge|cost|prio|guard|filter|p2p)\b/,
-    /^l2\s+static\s+\d{1,2}\b/, /^wol\s+schedule\s+[1-8]\b/, /^l2\s+aging\b/,
-    /^mld router\b/,
-    /^mtu\s+\d{1,2}\b/, /^storm\s+\d{1,2}\s+(bcast|mcast|ucast|umcast)\b/,
-    /^acl\s+\d{1,2}\b/, /^acl\s+(meter|field)\s+\d{1,2}\b/, /^acl\s+counter\s+\d{1,2}\s+(mode|width)\b/, /^acl\s+gpio\s+([0-3]|polarity)\b/, /^acl\s+default\b/, /^dhcp\s+snooping\s+trust\b/,
-];
-var CONF_TOGGLE = [/^(igmp|mld|snmp|dot1x)\s+(on|off)$/, /^(dhcpd|dhcp snooping)\s+(on|off)$/, /^(syslog)\s+(on|off)$/, /^(ntp)\s+(on|off)$/, /^(stp)\s+(on|off)$/, /^(lldp)\s+(on|off)$/, /^(poe port [1-8])\s+(on|off)$/, /^(stp\s+(port\s+\d{1,2}|lag\s+[1-4]))\s+(on|off)$/];
-
 function mergeConf(base, texts) {
     var conf = base.slice();
 
@@ -5212,16 +5406,16 @@ function mergeConf(base, texts) {
                 conf.push(line);
                 return;
             }
-            for (var i = 0; i < CONF_TOGGLE.length; i++) {
-                if ((m = line.match(CONF_TOGGLE[i]))) {
+            for (var i = 0; i < CONF_META.toggle.length; i++) {
+                if ((m = line.match(CONF_META.toggle[i]))) {
                     drop(new RegExp("^" + m[1] + " (on|off)$"));
                     break;
                 }
             }
             var at = conf.length,
                 mg = /^vlan \d{1,4} mgmt$/.test(line);
-            for (var j = 0; j < CONF_OVERWRITE.length; j++) {
-                var rx = CONF_OVERWRITE[j];
+            for (var j = 0; j < CONF_META.overwrite.length; j++) {
+                var rx = CONF_META.overwrite[j];
                 if (rx.test(line)) {
                     var key = line.match(rx)[0];
                     conf = conf.filter(function(item, i) {
@@ -5245,12 +5439,15 @@ function mergeConf(base, texts) {
     var dhcpd = conf.filter(function(c) { return /^dhcpd (pool|settings|on|off)\b/.test(c); });
     dhcpd = dhcpd.filter(function(c) { return !/^dhcpd (on|off)$/.test(c); })
         .concat(dhcpd.filter(function(c) { return /^dhcpd (on|off)$/.test(c); }));
+    // An overwritten PVID or management command can precede its new VLAN.
+    var vlanUser = /^(pvid |vlan \d+ mgmt$)/;
+    var vlanUsers = conf.filter(c => vlanUser.test(c));
     var igmpRouters = conf.filter(function(c) { return /^igmp router /.test(c); });
     return conf.filter(function(c) {
-        return !/^(dhcpd (pool|settings|on|off)\b|igmp router )/.test(c);
+        return !vlanUser.test(c) && !/^(dhcpd (pool|settings|on|off)\b|igmp router )/.test(c);
     }).map(function(c) {
         return /^acl \d{1,2} /.test(c) ? rules[k++] : c
-    }).concat(igmpRouters, dhcpd);
+    }).concat(vlanUsers, igmpRouters, dhcpd);
 }
 
 function writeConfig(txt, title, savedLog, reboot) {
@@ -5295,7 +5492,7 @@ function writeConfig(txt, title, savedLog, reboot) {
     refresh();
     var fields = [info, warn, ed];
     if (reboot) fields.unshift(h("p", {class: "small", text: t("sy_network_reboot")}));
-    modal(title, h("div", null, fields), [h("button", {
+    modal(title, h("div", {class: "stack"}, fields), [h("button", {
         class: "ctl",
         text: t("c_cancel"),
         onclick: closeModal
@@ -5312,13 +5509,12 @@ function readPendingChanges() {
 }
 
 function showPendingChanges(log) {
-    var body = h("div", null, [h("p", {
+    var body = h("div", {class: "stack"}, [h("p", {
         class: "small mut",
         text: t(log ? "changes_note" : "changes_empty")
     })]);
     if (log) body.appendChild(h("pre", {
         class: "cfg",
-        style: "margin-top:10px",
         text: redactSecrets(log)
     }));
     var discard = h("button", {
@@ -5461,13 +5657,11 @@ $("fwfile").addEventListener("change", function() {
     fwBuf = null;
     fwOther = false;
     $("fwup").disabled = true;
+    $("fwname").textContent = f ? f.name : "";
     $("fwinfo").textContent = "";
     if (!f) return;
     var info = $("fwinfo");
-    info.textContent = t("fw_checking", {
-        f: f.name,
-        n: f.size
-    });
+    info.textContent = t("fw_checking", {n: f.size});
     f.arrayBuffer().then(function(buf) {
         if ($("fwfile").files[0] !== f) return;
         var u = new Uint8Array(buf),
@@ -5572,12 +5766,15 @@ $("fwup").addEventListener("click", function() {
             })
         };
         xhr.open("POST", "/upload");
-        _q.then(function() { xhr.send(form); });
+        xhr.timeout = 150000;
+        xhr.ontimeout = xhr.onerror;
+        _q.then(function() { xhr.send(form); }).catch(xhr.onerror);
     });
 });
 
 function fwRetry() {
     fwUpdating = false;
+    resumePollers();
     fwCheck();
     $("fwup").disabled = !fwBuf || $("fwfile").disabled;
 }
@@ -5587,26 +5784,27 @@ function fwRetry() {
  * happened, i.e. the image was rejected. Raw fetch: a 401 from the fresh
  * boot still counts as "the switch is back". */
 function fwSettle(st, knownGood) {
-    var waited = AUTO_REFRESH_MS,
+    var start = performance.now(),
         down = false;
 
-    function probe() {
-        var ctl = ("AbortController" in window) ? new AbortController() : null;
-        var to = setTimeout(function() {
-            if (ctl) ctl.abort()
-        }, 2500);
-        fetch("/information.json", {
-            signal: ctl ? ctl.signal : undefined,
-            cache: "no-store"
-        }).then(function() {
-            clearTimeout(to);
-            if (!down && waited <= 9000) {
+    async function probe() {
+        if (performance.now() - start >= 150000) {
+            st.textContent = t("fw_timeout");
+            fwRetry();
+            return;
+        }
+        try {
+            var r = await requestBody("/information.json", {cache: "no-store"}, false, 2500);
+            if (!r.ok && r.status !== 401) {
+                setTimeout(probe, AUTO_REFRESH_MS);
+                return;
+            }
+            if (!down && r.status !== 401 && (!knownGood || performance.now() - start < 10000)) {
                 if (!knownGood) {
                     st.textContent = "\u2715 " + t("fw_noreboot");
                     fwRetry();
                     return;
                 }
-                waited += AUTO_REFRESH_MS;
                 setTimeout(probe, AUTO_REFRESH_MS);
                 return;
             }
@@ -5622,18 +5820,11 @@ function fwSettle(st, knownGood) {
                         location.href = "/login.html"
                     }
                 })]);
-        }, function() {
-            clearTimeout(to);
+        } catch (error) {
             down = true;
-            waited += AUTO_REFRESH_MS;
             st.textContent = t("fw_rebooting");
-            if (waited > 150000) {
-                st.textContent = t("fw_timeout");
-                fwRetry();
-                return;
-            }
             setTimeout(probe, AUTO_REFRESH_MS);
-        });
+        }
     }
     setTimeout(probe, AUTO_REFRESH_MS);
 }

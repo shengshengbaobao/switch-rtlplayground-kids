@@ -8,6 +8,9 @@
 
 #define SYS_TICK_HZ CLOCK_CONF_SECOND
 
+/* Updated by the main loop, independent of SerDes clocks. */
+extern __xdata uint32_t second_counter;
+
 #define CPU_LOGICAL_PORT        9
 #define CPU_PHYSICAL_PORT       0
 #define MAC_ADDR_LEN    6
@@ -61,6 +64,7 @@ extern __xdata uint8_t sbuf[SBUF_SIZE];
 #define ERR_TOO_MANY_ARGUMENTS	1
 #define ERR_CMD_TOO_LONG	2
 #define ERR_INVALID_ARGUMENT	3
+#define ERR_TABLE_TIMEOUT	4
 
 // For RX data, a propriatary RTL FRAME is inserted. Instead of 0x0800 for IPv4,
 // the RTL_FRAME_TAG_ID is used as part of an 8-byte tag. When VLAN is activated,
@@ -176,9 +180,9 @@ void write_char(char c);
 void print_reg(uint16_t reg);
 bool sfp_read_block(uint8_t slot, uint8_t reg, uint8_t len) __banked __reentrant;
 extern __xdata uint8_t sfp_buf[16];
-void reg_bit_set(uint16_t reg_addr, char bit);
-void reg_bit_clear(uint16_t reg_addr, char bit);
-uint8_t reg_bit_test(uint16_t reg_addr, char bit);
+void reg_bit_set(uint16_t reg_addr, char bit) __reentrant;
+void reg_bit_clear(uint16_t reg_addr, char bit) __reentrant;
+uint8_t reg_bit_test(uint16_t reg_addr, char bit) __reentrant;
 void sfr_mask_data(uint8_t n, uint8_t mask, uint8_t set);
 void sfr_set_zero(void);
 void reset_chip(void);
@@ -200,13 +204,12 @@ uint16_t strtox(__xdata uint8_t *dst, __code const char *s);
 bool strstart(__xdata const uint8_t *a, __code const uint8_t *b);
 bool strstart_x(__xdata const uint8_t *a, __xdata const uint8_t *b);
 void tcpip_output(void);
-void tcpip_output_vlan(__xdata uint8_t *buffer, uint16_t len, uint16_t vlan);
-uint8_t read_flash(uint8_t bank, __code const uint8_t *addr);
+void tcpip_output_vlan(__xdata uint8_t *buffer, uint16_t len, uint16_t vlan) __reentrant;
 void get_random_32(void);
-void read_reg_timer(__xdata uint32_t * tmr);
 bool gpio_pin_test(uint8_t pin);
 void set_sys_led_state(uint8_t state);
 void sds_read(uint8_t sds_id, uint8_t page, uint8_t reg);
 void sds_write_v(uint8_t sds_id, uint8_t page, uint8_t reg, uint16_t v);
-void flash_default_config(void);
+bool flash_default_config(void);
+void check_and_flash_update_image(void);
 #endif

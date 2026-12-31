@@ -7,7 +7,7 @@ const fieldLabels = {
         serial: "Serial number", date: "Date code",
         reading: "Reading SFP modules…", unreadable: "Module information could not be read.",
         passive: "Passive copper cable", active: "Active copper cable", optical: "Optical fiber",
-        twistedPair: "Copper twisted pair", inapplicable: "Not applicable"
+        twistedPair: "Copper twisted pair"
     },
     zh: {
         field: "项目", presence: "模块状态", inserted: "已插入", empty: "未插入",
@@ -17,7 +17,7 @@ const fieldLabels = {
         serial: "序列号", date: "日期代码",
         reading: "正在读取 SFP 模块…", unreadable: "无法读取模块信息。",
         passive: "无源铜缆", active: "有源铜缆", optical: "光纤",
-        twistedPair: "铜双绞线", inapplicable: "不适用"
+        twistedPair: "铜双绞线"
     }
 };
 
@@ -47,13 +47,16 @@ function moduleFields(hex, label) {
     const wavelength = data[60] * 256 + data[61];
     const rate = data[12] === 255 ? data[66] * 250 : data[12] * 100;
     const oui = data.slice(37, 40).some(Boolean) && hex.slice(74, 80).match(/../g).join(":").toUpperCase();
-    const medium = connectorCode === 34 ? label.twistedPair : copper & 4 ? label.passive : copper & 8 ? label.active :
-        wavelength && wavelength !== 65535 && ![33, 35].includes(connectorCode) ? label.optical : "";
-    const wave = connectorCode === 34 ? label.inapplicable : medium === label.optical && wavelength + " nm";
+    // A0h byte 9 can identify twisted pair even when the connector code is ambiguous.
+    const optical = wavelength && wavelength !== 65535 && ![33, 35].includes(connectorCode);
+    const twistedPair = connectorCode === 34 ||
+        (data[9] === 0x40 && !copper && !wavelength && !data[3] && !data[6] && !data[36]);
+    const medium = twistedPair ? label.twistedPair : copper & 4 ? label.passive : copper & 8 ? label.active :
+        optical ? label.optical : "";
     return [
         [label.type, "SFP/SFP+/SFP28"], [label.connector, connector],
         [label.compliance, compliance.join(", ")], [label.medium, medium],
-        [label.wavelength, wave],
+        [label.wavelength, medium === label.optical && wavelength + " nm"],
         [label.rate, rate && rate + " Mbps"], [label.oui, oui],
         [label.vendor, ascii(20, 16)], [label.model, ascii(40, 16)],
         [label.revision, ascii(56, 4)], [label.serial, ascii(68, 16)], [label.date, ascii(84, 8)]
@@ -95,7 +98,6 @@ function renderModuleTable(ports, identity, label) {
             h("th", {scope: "row", text: name}),
             ...ports.map(() => h("td"))
         ]));
-        table.style.setProperty("--sfp-slots", ports.length);
         table.replaceChildren(h("thead", null, [heading]), h("tbody", null, body));
     }
     Array.from(rows).forEach((name, i) => {
@@ -103,6 +105,7 @@ function renderModuleTable(ports, identity, label) {
         values.forEach((column, j) => {
             const cell = cells[j + 1];
             const value = column.get(name) || "–";
+            if (name === state) setLinkSpeed(cell, ports[j]);
             if (cell.textContent !== String(value)) cell.textContent = value;
         });
     });

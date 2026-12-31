@@ -8,13 +8,6 @@
 #define STAT_COUNTER_RX_PKTS	47
 #define STAT_COUNTER_ERR_PKTS	48
 
-#define STAT_GET(cnt, port) do { \
-	REG_WRITE(RTL837X_STAT_GET, 0x00, 0x00, cnt >> 3, (cnt << 5) | (port << 1) | 1); \
-	do { \
-		reg_read_m(RTL837X_STAT_GET); \
-	} while (sfr_data[3] & 0x1); \
-	} while (0)
-
 // Possible values for ingress filter type
 typedef enum {
 	VLAN_ALL = INGR_ALLOW_ALL,
@@ -46,16 +39,21 @@ struct vlan_settings {
 
 extern __xdata struct vlan_settings vlan_settings;
 
-uint8_t port_l2_forget(void) __banked;
+bool port_table_ready(void) __banked;
+bool port_stat_get(uint8_t counter, uint8_t port) __banked __reentrant;
+bool port_l2_forget(void) __banked;
+void port_l2_read_next(uint16_t idx) __banked;
 void port_l2_learned(void) __banked;
 uint16_t port_link_mask(void) __banked;
 bool port_l2_mac_on_port(uint8_t port, __xdata uint8_t *mac) __banked;
 void port_stats_print(void) __banked;
 void port_media_show(uint8_t port) __banked;
+void vlan_clear_cache(void) __banked;
+uint16_t vlan_next_configured(uint16_t start) __banked;
 int8_t vlan_get(uint16_t vlan) __banked;
 int8_t vlan_get_configured(__xdata uint16_t vlan) __banked;
 bool vlan_cpu_update(__xdata uint16_t vlan, __xdata bool join) __banked;
-void vlan_mgmt_cpu_update(uint16_t previous) __banked;
+bool vlan_mgmt_cpu_update(uint16_t previous) __banked;
 __xdata uint16_t vlan_name(uint16_t vlan) __banked;
 void vlan_name_remove(uint16_t vlan) __banked;
 void vlan_setup(void) __banked;
@@ -65,8 +63,8 @@ uint16_t port_pvid_configured(uint8_t port) __banked;
 void port_dot1x_guest_set(uint16_t ports, uint16_t vid) __banked __reentrant;
 void port_l2mc_set(uint8_t mac_last, __xdata uint16_t vid, __xdata uint16_t pmask) __banked;
 void port_l2_forget_port(uint8_t port) __banked;
-void vlan_create(void) __banked;
-void vlan_delete(uint16_t vlan) __banked;
+bool vlan_create(void) __banked;
+bool vlan_delete(uint16_t vlan) __banked;
 void vlan_dump(void) __banked;
 void port_mirror_set(uint8_t port, __xdata uint16_t rx_pmask, __xdata uint16_t tx_pmask) __banked;
 void port_mirror_del(void) __banked;
@@ -90,6 +88,6 @@ vlan_ingress_mode_t port_ingress_filter_get(__xdata uint8_t port) __banked;
 void port_isolate(uint8_t port, __xdata uint16_t pmask) __banked;
 uint16_t port_isolation_get(uint8_t port) __banked;
 bool port_l2_static(__xdata uint8_t *mac, uint16_t vlan, uint8_t port, bool remove_entry) __banked __reentrant;
-void port_l2_static_mgmt(__xdata uint8_t *mac, __xdata uint16_t vlan, __xdata bool remove_entry) __banked;
+bool port_l2_static_mgmt(__xdata uint8_t *mac, __xdata uint16_t vlan, __xdata bool remove_entry) __banked;
 
 #endif

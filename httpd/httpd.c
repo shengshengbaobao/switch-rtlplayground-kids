@@ -31,7 +31,6 @@ __xdata uint16_t session_timeout = SESSION_TIMEOUT_DEFAULT;
 #pragma codeseg BANK1
 #pragma constseg BANK1
 
-extern volatile __xdata uint8_t sfr_data[4];
 extern __xdata uint8_t cmd_capture;	/* owned by rtlplayground.c, see write_char_no_syslog() */
 extern __code const uint8_t * __code const hex;
 extern __code const struct f_data f_data[];
@@ -79,8 +78,6 @@ __xdata uint16_t short_parsed;
 #define POSTBODY_LOGIN	2
 #define FIRST_BYTE_TIMEOUT SYS_TICK_HZ
 #define REQUEST_TIMEOUT (5 * SYS_TICK_HZ)
-/* uIP has exactly one connection slot: reclaim it from a peer that connects and then says nothing */
-#define CONN_IDLE_POLLS 100
 __xdata uint8_t postbody_endpoint;
 static __xdata struct timer request_timer;
 
@@ -89,8 +86,6 @@ enum reset_action { RESET_REBOOT = 1, RESET_FACTORY };
 __xdata char passwd[21];
 // Up to four logins at once, see sessions.c
 __xdata uint8_t authenticated;
-__xdata uint32_t now;
-__xdata uint8_t conn_idle_polls;
 
 #define TSTATE_NONE		0
 #define TSTATE_TX		1
@@ -123,7 +118,7 @@ inline uint8_t is_separator(uint8_t c)
 
 void httpd_init(void) __banked
 {
-	config_upload = 0; // xdata is not zeroed by the startup code
+	config_upload = 0;
 	// Start listening to port 80
 	uip_listen(HTONS(80));
 #ifdef TELNET_CONSOLE
@@ -175,7 +170,7 @@ bool is_word(__xdata uint8_t *xdata_str_p, __code const uint8_t * __xdata code_s
 }
 
 
-/* name must be lower-case, starting with the '\n' of the previous line's end */
+/* Match a lower-case prefix without regard to case, then skip optional whitespace. */
 __xdata uint8_t *header_value(__xdata uint8_t *p, __code const uint8_t *name)
 {
 	uint8_t u, c;
@@ -248,8 +243,7 @@ uint8_t parse_short(__xdata uint8_t *p)
 }
 
 
-/* Parse one complete decimal parameter. All upper bounds are at most
- * 4094, so the next multiply by ten fits in short_parsed. */
+/* Parse one complete decimal query parameter without allowing overflow. */
 static bool index_query(__xdata uint8_t *p, __code const char * __xdata prefix,
 		      __xdata uint8_t min, __xdata uint16_t max)
 {
@@ -263,8 +257,10 @@ static bool index_query(__xdata uint8_t *p, __code const char * __xdata prefix,
 	while (*p && *p != ' ' && *p != '\t') {
 		digit = *p++ - '0';
 		if (digit > 9) return false;
+		if (short_parsed > max / 10 ||
+		    (short_parsed == max / 10 && digit > max % 10))
+			return false;
 		short_parsed = short_parsed * 10 + digit;
-		if (short_parsed > max) return false;
 	}
 	return short_parsed >= min;
 }
@@ -280,6 +276,12 @@ void send_bad_request(void)
 {
 	slen = strtox(outbuf, "HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Type: text/html\r\n\r\n" \
 			      "<!DOCTYPE HTML PUBLIC>\n<title>400 Bad Request</title>\n<h1>Bad Request</h1>\n");
+}
+
+static void send_flash_unavailable(void)
+{
+	slen = strtox(outbuf, "HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n" \
+			      "Content-Type: text/plain\r\n\r\nFlash controller timeout\n");
 }
 
 
@@ -316,11 +318,13 @@ __xdata uint8_t *scan_header(__xdata uint8_t * __xdata p)
 	session = 0;
 	authenticated = 0;
 
-	while (!strstart(p, "\r\n\r\n")) {
+	while (*p != '\r' || !strstart(p, "\r\n\r\n")) {
 		dbg_char(*p);
 		if (!*p)
 			break;
 		p++;
+		if (*p != '\n')
+			continue;
 		if ((v = header_value(p, "\ncontent-type:")))
 			content_type = v;
 		else if ((v = header_value(p, "\ncontent-length:"))) {
@@ -358,8 +362,6 @@ __xdata uint8_t *scan_header(__xdata uint8_t * __xdata p)
 		boundary[3] = '-';
 		boundary[i + 4] = 0;
 	}
-
-	read_reg_timer(&now);
 
 	if (session)
 		session_check();
@@ -422,10 +424,12 @@ static uint8_t config_take(void)
 				}
 				config_buf[cfg_end] = 0;
 				flash_region.addr = CONFIG_START;
-				flash_sector_erase();
+				if (!flash_sector_erase_checked())
+					return 3;
 				flash_region.addr = CONFIG_START;
 				flash_region.len = cfg_end - cfg_body + 1;
-				flash_write_bytes(config_buf + cfg_body);
+				if (!flash_write_bytes_checked(config_buf + cfg_body))
+					return 3;
 				return 1;
 			}
 			cfg_hdr++;
@@ -457,101 +461,51 @@ __xdata struct {
 	uint16_t plen;
 } upload_settings;
 
+/* Stage a full page or the last partial page. Check the entire write
+ * against the image area before touching the sector. */
+static bool upload_page(__xdata uint16_t len)
+{
+	if (uptr > (uint32_t)FIRMWARE_UPLOAD_START * 2 - len) {
+		print_string("Upload runs past the image area! Aborting.\n");
+		slen = strtox(outbuf, "HTTP/1.1 400 Bad Request\r\nContent-Length: 30\r\n"
+			      "Content-Type: text/plain\r\n\r\n"
+			      "NO: upload exceeds image area\n");
+		return false;
+	}
+
+	if (len == FLASH_PAGE_SIZE && uptr % FLASH_SECTOR_SIZE == 0) {
+		flash_region.addr = uptr;
+		if (!flash_sector_erase_checked())
+			goto failed;
+	}
+	flash_region.addr = uptr;
+	flash_region.len = len;
+	if (!flash_write_bytes_checked(flash_buf))
+		goto failed;
+	uptr += len;
+	write_len -= len;
+	return true;
+failed:
+	send_flash_unavailable();
+	return false;
+}
+
+/* An image filling the staging area has no room for a terminator. */
+static bool upload_terminate(void)
+{
+	if (uptr >= (uint32_t)FIRMWARE_UPLOAD_START * 2)
+		return true;
+	flash_buf[0] = 0;
+	flash_region.addr = uptr;
+	flash_region.len = 1;
+	return flash_write_bytes_checked(flash_buf);
+}
+
 /*
  * Reads post data from the http stream and writes it into flash memory
  * Input: upload_settings, set by the caller
  * Returns 1: More data to read, 0: Upload complete, all parts reads
  */
-/* ------------------------------------------------------------------------
- * Optional theme store.
- *
- * The firmware image (0x00000 - 0x7FFFF) and the upload staging area
- * (0x80000 - 0xFFFFF) keep their sizes.  A theme is a plain CSS file kept in
- * the flash above both: an 8 byte header page at 0x100000, the CSS bytes from
- * 0x101000 on.  Nothing below 0x100000 is ever touched, so a theme upload can
- * never damage the running firmware or the staging area.
- *
- * Internal RAM is exhausted on this target, so these helpers keep every
- * intermediate in __xdata instead of a local variable.
- * ------------------------------------------------------------------------ */
-#define THEME_HDR_ADDR		0x100000ul
-#define THEME_DATA_ADDR		0x101000ul
-#define THEME_MAX_LEN		0x0c000u	/* 48 KB of CSS */
-#define THEME_MIN_FLASH		0x200000ul	/* the header page must exist */
-
-__xdata uint8_t theme_upload;
-__xdata uint16_t theme_crc_expected;
-__xdata uint8_t theme_hdr[8];
-__xdata uint16_t theme_total;
-__xdata uint16_t theme_done;
-__xdata uint8_t * __xdata post_query;
-
-static void theme_read_hdr(void)
-{
-	flash_region.addr = THEME_HDR_ADDR;
-	flash_region.len = 8;
-	flash_read_bulk(theme_hdr);
-}
-
-/* Header layout: 'T' 'H' 'M' '1', length lo/hi, crc16 lo/hi.  An erased sector
- * reads back as 0xff, so the magic alone tells "no theme".  A file shorter
- * than 32 bytes counts as "no theme" as well, which is how one is removed. */
-static uint8_t theme_present(void)
-{
-	if (flash_size < THEME_MIN_FLASH)
-		return 0;
-	theme_read_hdr();
-	if (theme_hdr[0] != 'T' || theme_hdr[1] != 'H' || theme_hdr[2] != 'M' || theme_hdr[3] != '1')
-		return 0;
-	return (theme_hdr[4] | ((uint16_t)theme_hdr[5] << 8)) >= 32 &&
-	       (theme_hdr[4] | ((uint16_t)theme_hdr[5] << 8)) <= THEME_MAX_LEN;
-}
-
-/* Bodies at or above this size have been seen to wedge the parser while the
- * client is still streaming, leaving the switch unreachable until a power
- * cycle. Refuse them before a single byte reaches the staging area. */
-#define THEME_SAFE_LEN	4608u
-
-/* Move the just-received bytes from the staging area to the theme area.  The
- * last partial page is padded; the header length is what is served. */
-static void theme_store(void)
-{
-	theme_total = (uint16_t)(uptr - FIRMWARE_UPLOAD_START);
-	theme_done = 0;
-	print_string("Storing theme.\n");
-	while (theme_done < theme_total) {
-		if ((THEME_DATA_ADDR + theme_done) % FLASH_SECTOR_SIZE == 0) {
-			flash_region.addr = THEME_DATA_ADDR + theme_done;
-			flash_sector_erase();
-		}
-		flash_region.addr = FIRMWARE_UPLOAD_START + theme_done;
-		flash_region.len = FLASH_PAGE_SIZE;
-		flash_read_bulk(flash_buf);
-		flash_region.addr = THEME_DATA_ADDR + theme_done;
-		flash_region.len = FLASH_PAGE_SIZE;
-		flash_write_bytes(flash_buf);
-		theme_done += FLASH_PAGE_SIZE;
-	}
-
-	flash_region.addr = THEME_HDR_ADDR;
-	flash_sector_erase();
-	flash_buf[0] = 'T';
-	flash_buf[1] = 'H';
-	flash_buf[2] = 'M';
-	flash_buf[3] = '1';
-	flash_buf[4] = theme_total & 0xff;
-	flash_buf[5] = theme_total >> 8;
-	flash_buf[6] = theme_crc_expected & 0xff;
-	flash_buf[7] = theme_crc_expected >> 8;
-	flash_region.addr = THEME_HDR_ADDR;
-	flash_region.len = 8;
-	flash_write_bytes(flash_buf);
-
-	slen = strtox(outbuf, "HTTP/1.1 200 OK\r\nContent-Length: 17\r\n"
-		"Content-Type: text/plain\r\n\r\n"
-		"OK: theme stored\n");
-}
-
 uint8_t stream_upload(void)
 {
 	__xdata struct httpd_state * __xdata s = &(uip_conn->appstate);
@@ -567,32 +521,19 @@ uint8_t stream_upload(void)
 		// Have we reached the end of the part?
 		if (!boundary[bindex]) {
 			s->tstate = TSTATE_NONE;
-			if (uptr + write_len > (uint32_t)FIRMWARE_UPLOAD_START * 2)
-				goto past_area;
 			dbg_string("len 2: "); dbg_short(write_len); dbg_char(' ');
-			if (write_len) {
-				flash_region.addr = uptr;
-				flash_region.len = write_len;
-				flash_write_bytes(flash_buf);
-				uptr += write_len;
-				write_len = 0;
+			if (write_len && !upload_page(write_len))
+				return 0;
+			if (!upload_terminate()) {
+				send_flash_unavailable();
+				return 0;
 			}
 			if (verify_crc) {
 				dbg_string("CRC16: "); dbg_short(crc_final); dbg_char('\n');
 				// Both bodies are 33 bytes; Content-Length lets the
 				// browser complete the response without waiting for
 				// the connection close (which a reset would swallow)
-				if (theme_upload) {
-					theme_upload = 0;
-					if (crc_final == theme_crc_expected) {
-						theme_store();
-					} else {
-						print_string("Theme checksum incorrect! Aborting.\n");
-						slen = strtox(outbuf, "HTTP/1.1 400 Bad Request\r\nContent-Length: 28\r\n"
-							"Content-Type: text/plain\r\n\r\n"
-							"NO: theme checksum mismatch\n");
-					}
-				} else if (crc_final == 0xb001) {
+				if (crc_final == 0xb001) {
 					print_string("Checksum OK.\nUpload to flash done, will reset!\n");
 					slen = strtox(outbuf, "HTTP/1.1 200 OK\r\nContent-Length: 33\r\n"
 						"Content-Type: text/plain\r\n\r\n"
@@ -606,16 +547,7 @@ uint8_t stream_upload(void)
 						"NO: checksum failed, not applied\n");
 				}
 			}
-			// Make sure there is a 0 at the end of the uploaded data
-			if (uptr < (uint32_t)FIRMWARE_UPLOAD_START * 2) {
-				flash_buf[0] = 0;
-				flash_region.addr = uptr;
-				flash_region.len = 1;
-				flash_write_bytes(flash_buf);
-			}
-			if (upload_settings.bptr >= upload_settings.plen)
-				return 0;
-			return 1;
+			return upload_settings.bptr < upload_settings.plen;
 		}
 		if (upload_settings.p[upload_settings.bptr] == boundary[bindex]) {
 			if (!bindex)
@@ -633,31 +565,12 @@ uint8_t stream_upload(void)
 				flash_buf[write_len++] = upload_settings.p[upload_settings.bptr++];
 			}
 			if (write_len >= FLASH_PAGE_SIZE) {
-				/* The staged image spans FIRMWARE_UPLOAD_START to twice that,
-				 * the span check_and_flash_update_image() reads back. Nothing
-				 * else bounds uptr: a body whose closing boundary never arrives
-				 * keeps writing, and on a flash exactly this size the address
-				 * wraps onto the running image at zero. */
-				if (uptr >= (uint32_t)FIRMWARE_UPLOAD_START * 2) {
-past_area:
-					print_string("Upload runs past the image area! Aborting.\n");
-					slen = strtox(outbuf, "HTTP/1.1 400 Bad Request\r\nContent-Length: 30\r\n"
-						"Content-Type: text/plain\r\n\r\n"
-						"NO: upload exceeds image area\n");
+				dbg_string("len: "); dbg_short(write_len); dbg_char(' ');
+				dbg_string("CRC16: "); dbg_short(crc_value); dbg_char('\n');
+				if (!upload_page(FLASH_PAGE_SIZE)) {
 					s->tstate = TSTATE_NONE;
 					return 0;
 				}
-				dbg_string("len: "); dbg_short(write_len); dbg_char(' ');
-				dbg_string("CRC16: "); dbg_short(crc_value); dbg_char('\n');
-				if (uptr % FLASH_SECTOR_SIZE == 0) {
-					flash_region.addr = uptr;
-					flash_sector_erase();
-				}
-				flash_region.addr = uptr;
-				flash_region.len = FLASH_PAGE_SIZE;
-				flash_write_bytes(flash_buf);
-				uptr += FLASH_PAGE_SIZE;
-				write_len -= FLASH_PAGE_SIZE;
 
 				// Copy the remaining byte for the next page to the beginning of the buffer.
 				if (write_len > 0) {
@@ -696,6 +609,10 @@ static void handle_config_fragment(__xdata uint8_t *p)
 		send_bad_request();
 		return;
 	}
+	if (taken == 3) {
+		send_flash_unavailable();
+		return;
+	}
 	send_ok();
 }
 
@@ -722,7 +639,12 @@ static void handle_firmware_fragment(__xdata uint8_t *p)
 	}
 	dbg_string("Have content octets\n");
 
-	flash_init(0); // Re-initialize flash for non-DIO operation, otherwise flashing fails
+	if (!flash_init_checked(0)) {
+		config_upload = 0;
+		s->tstate = TSTATE_NONE;
+		send_flash_unavailable();
+		return;
+	}
 	set_sys_led_state(SYS_LED_FAST);
 
 	crc_value = 0;
@@ -756,13 +678,10 @@ static void run_cmd_body(__xdata uint8_t *body)
 	 * Only on success: a silent failure must not answer with "OK". */
 	if (err_status == ERR_OK && slen == hdr_len)
 		slen += strtox(outbuf + slen, "OK\n");
-	/* On a parse error keep what the parser printed, because that text
-	 * is the explanation, and only restate the status. "400 NO" is as
-	 * long as "200 OK", so the header does not have to be rebuilt. */
+	/* Keep the explanation and replace the same-length status in place. */
 	if (err_status != ERR_OK) {
-		outbuf[9] = '4';
-		outbuf[10] = '0';
-		outbuf[11] = '0';
+		outbuf[9] = err_status == ERR_TABLE_TIMEOUT ? '5' : '4';
+		outbuf[11] = err_status == ERR_TABLE_TIMEOUT ? '3' : '0';
 		outbuf[13] = 'N';
 		outbuf[14] = 'O';
 	}
@@ -773,7 +692,6 @@ static void run_login_body(__xdata uint8_t *body)
 {
 	if (content_length >= 4 && strstart(body, "pwd=") && password_matches(body + 4)) {
 		dbg_string("Password accepted!\n");
-		read_reg_timer(&now);
 		slen = strtox(outbuf, LOGIN_REDIRECT "/index.html\r\n"
 				      "Set-Cookie: session=");
 		session_new();
@@ -843,74 +761,33 @@ static void post_body_continue(void)
  */
 static uint16_t request_header_take(void)
 {
-	uint16_t i;
+	__xdata uint8_t *dst = config_buf + pre_acc;
+	__xdata const uint8_t *src = uip_appdata;
 
-	for (i = 0; i < uip_len; i++) {
-		if (pre_acc + 1 >= CONFIG_UPLOAD_BUF) {
+	while (src < (__xdata uint8_t *)uip_appdata + uip_len) {
+		if (dst >= config_buf + CONFIG_UPLOAD_BUF - 1) {
 			uip_conn->appstate.tstate = TSTATE_NONE;
 			send_bad_request();
 			return 0xffff;
 		}
-		config_buf[pre_acc++] = ((__xdata uint8_t *)uip_appdata)[i];
-		config_buf[pre_acc] = NUL;
-		if (pre_acc >= 4
-		    && config_buf[pre_acc - 4] == '\r'
-		    && config_buf[pre_acc - 3] == '\n'
-		    && config_buf[pre_acc - 2] == '\r'
-		    && config_buf[pre_acc - 1] == '\n') {
+		uint8_t c = *src++;
+		*dst++ = c;
+		if (c == '\n' && dst >= config_buf + 4
+		    && dst[-2] == '\r' && dst[-3] == '\n' && dst[-4] == '\r') {
+			*dst = NUL;
+			pre_acc = dst - config_buf;
 			uip_conn->appstate.tstate = TSTATE_NONE;
-			return i + 1;
+			return src - (__xdata uint8_t *)uip_appdata;
 		}
 	}
 
+	pre_acc = dst - config_buf;
 	timer_set(&request_timer, REQUEST_TIMEOUT);
 	uip_conn->appstate.tstate = TSTATE_HEADER;
 	return 0;
 }
 
-static void send_theme_json(void)
-{
-	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
-	if (theme_present()) {
-		str_code_to_html("{" JSONQUOTE("present") ":1," JSONQUOTE("size") ":");
-		itoa16_html(theme_hdr[4] | ((uint16_t)theme_hdr[5] << 8));
-		str_code_to_html("," JSONQUOTE("crc") ":");
-		itoa16_html(theme_hdr[6] | ((uint16_t)theme_hdr[7] << 8));
-		str_code_to_html("}");
-	} else {
-		str_code_to_html("{" JSONQUOTE("present") ":0}");
-	}
-}
-
-/* Serve the stored CSS straight out of flash with the same continuation
- * mechanism the embedded files use. */
-static void send_theme_css(void)
-{
-	if (!theme_present()) {
-		send_not_found();
-		return;
-	}
-	slen = strtox(outbuf, "HTTP/1.1 200 OK\r\n"
-		"Content-Type: text/css; charset=utf-8\r\n"
-		"Cache-Control: no-store\r\n"
-		"Content-Length: ");
-	itoa16_html(theme_hdr[4] | ((uint16_t)theme_hdr[5] << 8));
-	str_code_to_html("\r\n\r\n");
-
-	theme_total = theme_hdr[4] | ((uint16_t)theme_hdr[5] << 8);
-	len_left = theme_total;
-	if (len_left > TCP_OUTBUF_SIZE - slen) {
-		cont_len = len_left - (TCP_OUTBUF_SIZE - slen);
-		len_left = TCP_OUTBUF_SIZE - slen;
-		cont_addr = THEME_DATA_ADDR + len_left;
-	}
-	flash_region.addr = THEME_DATA_ADDR;
-	flash_region.len = len_left;
-	flash_read_bulk(outbuf + slen);
-	slen += len_left;
-}
-
-void handle_post(uint16_t body_off)
+static void handle_post(__xdata uint16_t body_off)
 {
 	__xdata struct httpd_state * __xdata s = &(uip_conn->appstate);
 	__xdata uint8_t *p = uip_appdata;
@@ -931,12 +808,8 @@ void handle_post(uint16_t body_off)
 		// Find end of request path
 		while (*p && !is_separator(*p))
 			p++;
-		post_query = 0;
-		if (*p) {
-			if (*p == '?')
-				post_query = p + 1;	/* keep ?crc=... for the theme upload */
+		if (*p)
 			*p++ = NUL;
-		}
 
 		// Find end of request header
 		boundary[0] =NUL;
@@ -1001,44 +874,13 @@ void handle_post(uint16_t body_off)
 			config_buf[0] = '\r';
 			config_buf[1] = '\n';
 			pre_acc = 2;
-		} else if (is_word(request_path, "theme")) {
-			if (!authenticated) {
-				send_unauthorized();
-				return;
-			}
-			if (flash_size < THEME_MIN_FLASH) {
-				print_string("Flash too small for a theme store!\n");
-				send_bad_request();
-				return;
-			}
-			/* The expected CRC-16/ARC travels as ?crc=<decimal>, so the body
-			 * stays pure CSS and the browser can compute it from the bytes. */
-			theme_crc_expected = 0;
-			if (post_query && post_query[0] == 'c' && post_query[1] == 'r' &&
-			    post_query[2] == 'c' && post_query[3] == '=' &&
-			    !parse_short(post_query + 4))
-				theme_crc_expected = short_parsed;
-			if (content_length > THEME_SAFE_LEN) {
-				print_string("Theme body too large, refusing.\n");
-				s->tstate = TSTATE_NONE;
-				send_bad_request();
-				return;
-			}
-			print_string("Theme upload started.\n");
-			theme_upload = 1;
-			config_upload = 0;
-			uptr = FIRMWARE_UPLOAD_START;
-			verify_crc = 1;
-			max_upload = THEME_MAX_LEN;
-			pre_acc = 0;
 		}
 		// Check for other POST requests, which are not multipart, below
 	} else {
 		dbg_string("Multipart request\n");
 	}
 
-	if (s->tstate == TSTATE_MULTIPART || is_word(request_path, "upload") || is_word(request_path, "config") ||
-	    is_word(request_path, "theme")) {
+	if (s->tstate == TSTATE_MULTIPART || is_word(request_path, "upload") || is_word(request_path, "config")) {
 		dbg_string("POST upload/config request\n");
 		if (!authenticated) {
 			send_unauthorized();
@@ -1067,7 +909,8 @@ void handle_post(uint16_t body_off)
 	} else if (is_word(request_path, "login")) {
 		dbg_string("POST login\n");
 
-		if (!content_type || !is_word(content_type, "application/x-www-form-urlencoded")) {
+		__xdata uint8_t *end = header_value(content_type, "application/x-www-form-urlencoded");
+		if (!end || (*end != ';' && *end != '\r' && *end != '\n')) {
 			dbg_string("Bad request!\n");
 			send_bad_request();
 			return;
@@ -1095,9 +938,21 @@ static void complete_reset(__xdata struct httpd_state *s)
 {
 	uint8_t action = s->reset_pending;
 	s->reset_pending = 0;
-	if (action == RESET_FACTORY)
-		flash_default_config();
+	if (action == RESET_FACTORY && !flash_default_config()) {
+		print_string("Factory reset failed because the flash controller timed out.\n");
+		return;
+	}
 	reset_chip();
+}
+
+static bool accept_upload_fragment(uint16_t len)
+{
+	if (config_upload)
+		return true;
+	if (len > max_upload)
+		return false;
+	max_upload -= len;
+	return true;
 }
 
 void httpd_appcall(void)
@@ -1121,7 +976,6 @@ void httpd_appcall(void)
 		dbg_string("Connected...\n");
 		s->tstate = TSTATE_NONE;
 		s->reset_pending = 0; // explicitly initialize reused XDATA appstate
-		conn_idle_polls = 0;
 		if (uip_newdata())
 			goto newdata;
 		/* A browser may preconnect without sending a request. Release
@@ -1147,12 +1001,6 @@ void httpd_appcall(void)
 			dbg_string("HTTP request never completed\n");
 			uip_abort();
 			s->tstate = TSTATE_CLOSED;
-		} else if (s->tstate == TSTATE_NONE) {
-			if (++conn_idle_polls > CONN_IDLE_POLLS) {
-				conn_idle_polls = 0;
-				uip_abort();
-				s->tstate = TSTATE_CLOSED;
-			}
 		}
 	} else if (uip_acked() && s->tstate == TSTATE_TX) {
 		dbg_string("ACK\n");
@@ -1180,7 +1028,12 @@ void httpd_appcall(void)
 				slen = TCP_OUTBUF_SIZE;
 			flash_region.addr = cont_addr;
 			flash_region.len = slen;
-			flash_read_bulk(outbuf);
+			if (!flash_read_bulk_checked(outbuf)) {
+				cont_len = 0;
+				s->tstate = TSTATE_NONE;
+				send_flash_unavailable();
+				goto do_send;
+			}
 			o_idx = 0;
 			tx_send(slen);
 			cont_len -= slen;
@@ -1191,9 +1044,7 @@ void httpd_appcall(void)
 			complete_reset(s);
 		}
 	} else if (uip_newdata() && s->tstate == TSTATE_POST) {
-		if (config_upload || uip_len <= max_upload) {
-			if (!config_upload)
-				max_upload -= uip_len;
+		if (accept_upload_fragment(uip_len)) {
 			upload_settings.p = uip_appdata;
 			upload_settings.bptr = 0;
 			upload_settings.plen = uip_len;
@@ -1276,7 +1127,7 @@ newdata:
 				send_multicast();
 			} else if (!strcmp(q, "/information.json")) {
 				send_basic_info();
-#ifdef POE_RTL8238B
+#ifdef POE_ENABLED
 			} else if (!strcmp(q, "/poe.json")) {
 				send_poe();
 #endif
@@ -1284,8 +1135,8 @@ newdata:
 				if (!index_query(query_args, "vid=", 1, 4094) || send_vlan(short_parsed))
 					send_bad_request();
 			} else if (is_word(q, "/counters.json")) {
-				uint8_t cport = q[20] - '0';
-				if (send_counters(cport))
+				if (!index_query(query_args, "port=", 0, 255) ||
+				    send_counters(short_parsed))
 					send_bad_request();
 			} else if (is_word(q, "/dot1x.json")) {
 				send_dot1x();
@@ -1320,11 +1171,15 @@ newdata:
 			} else if (!strcmp(q, "/aclcounter.json")) {
 				send_acl_counters();
 			} else if (is_word(q, "/l2.json")) {
-				parse_short(q + 13); // e.g.: /l2.json?idx=10
-				send_l2(short_parsed);
+				if (index_query(query_args, "idx=", 0, 4095))
+					send_l2(short_parsed);
+				else
+					send_bad_request();
 			} else if (is_word(q, "/l2_del.json")) {
-				parse_short(q + 17);
-				l2_delete(short_parsed);
+				if (index_query(query_args, "idx=", 0, 4095))
+					l2_delete(short_parsed);
+				else
+					send_bad_request();
 			} else if (is_word(q, "/mirror.json")) {
 				send_mirror();
 			} else if (is_word(q, "/isolation.json")) {
@@ -1337,16 +1192,12 @@ newdata:
 				send_lldp();
 			} else if (is_word(q, "/stpcnt.json")) {
 				send_stp_counters();
-			} else if (is_word(q, "/vlanlist.json")) {
+			} else if (!strcmp(q, "/vlanlist.json")) {
 				if (!query_args || index_query(query_args, "from=", 1, 4094))
 					send_vlanlist(query_args ? short_parsed : 1);
 				else send_bad_request();
 			} else if (is_word(q, "/snmp_config")) {
 				snmp_export_config();
-			} else if (is_word(q, "/theme.css")) {
-				send_theme_css();
-			} else if (is_word(q, "/theme.json")) {
-				send_theme_json();
 			} else if (is_word(q, "/config")) {
 				send_config();
 			} else if (is_word(q, "/cmd_log")) {
@@ -1401,7 +1252,11 @@ newdata:
 			dbg_string("MIME: "); dbg_string(mime_strings[f_data[entry].mime]); dbg_char('\n');
 			flash_region.addr = f_data[entry].start;
 			flash_region.len = len_left;
-			flash_read_bulk(outbuf + slen);
+			if (!flash_read_bulk_checked(outbuf + slen)) {
+				cont_len = 0;
+				send_flash_unavailable();
+				goto do_send;
+			}
 			slen += len_left;
 		}
 do_send:

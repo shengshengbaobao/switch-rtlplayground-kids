@@ -94,6 +94,7 @@ uint16_t slen;
 uint16_t management_vlan = 1;
 uint16_t cont_len;
 uint32_t cont_addr;
+uint32_t second_counter;
 uint8_t  vlan_names[VLAN_NAMES_SIZE];
 uint16_t vlan_ptr;
 uint8_t  sfp_pins_last = 0xff;
@@ -146,6 +147,11 @@ void     flash_read_bulk(uint8_t *dst)
 	flash_bytes_read += flash_region.len;
 	if (flash_region.len > 4)
 		flash_region.len = ((flash_region.len - 1) & 3) + 1;
+}
+bool     flash_read_bulk_checked(uint8_t *dst)
+{
+	flash_read_bulk(dst);
+	return true;
 }
 const char *get_flash_size_str(void) { return "2M"; }
 uint8_t  sfp_read_reg(uint8_t slot, uint8_t reg) { (void)slot; (void)reg; return 0; }

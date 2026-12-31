@@ -10,6 +10,8 @@ and firmware version.
 - **Ports** lists copper and SFP cages. Equal port counts can hide different wiring.
 - **OEM** groups generic profiles and units without a confirmed brand. A model
   prefix such as ZX can appear under more than one brand.
+- **Sirivision** targets use the PCB marking and revision. The board notes list
+  the corresponding case labels.
 - **Same silkscreen** — the HYWS and Lianguo 4+2 boards marked `2G5F4_10G2_V1.01`
   use different SFP and LED settings. Read the [wiring comparison](devices/2G5F4_10G2_V1.01.md).
 - **Same case label** — check the PCB revision for HYWS SGT0108S, HORACO HC-SWTGW218AS,
@@ -33,6 +35,7 @@ and firmware version.
 | Guangnianwei | 7018-2.5G | No | [F7008-2.5GPOE-V1.2](devices/F7008-2.5GPOE-V1.2.md) | 8M | 8 + 1 | `GUANGNIANWEI_7018_2_5G` |
 | Hasivo | S1100P-8GT-1SX-S | No | [S1100P-8GT-1SX-73N-S-V1.01](devices/S1100P-8GT-1SX-73N-S-V1.01.md) | 2M | 8 + 1 | `HASIVO_S1100P_8GT_1SX_S` |
 | Hasivo | S1100WP-8GT-1SX-SE | Yes | [S1100W-8GT-1SX_SE_V1.05](devices/S1100W-8GT-1SX_SE_V1.05.md) | 2M | 8 + 1 | `HASIVO_S1100WP_8GT_1SX_SE` |
+| Hasivo | S600W-4GT-1SX-1XGT | Unknown | [S600P-4G-1XTG-1S+_V1.02](devices/S600P-4G-1XTG-1S+_V1.02.md) | 2M | 5 + 1 | `HASIVO_S600W_4GT_1SX_1XGT` |
 | Hasivo | S600W-4GT-2XGT-SE | Unknown | [S600W-4GT-2XGT-SE](devices/S600W-4GT-2XGT-SE.md) | — | 6 + 0 | `HASIVO_S600W_4GT_2XGT_SE` |
 | Hasivo | S600WP-4GT-2XGT-SE | Yes | [RTL-4GT-2XGT-SE_V1.01](devices/RTL-4GT-2XGT-SE_V1.01.md) | 2M | 6 + 0 | `HASIVO_S600WP_4GT_2XGT_SE` |
 | Hisource | Hi-K0402WS V2.0 | No | [PCB-K0402W-V2.0](devices/PCB-K0402W-V2.0.md) | 2M | 4 + 2 | `HISOURCE_HI_K0402WS_V2_0` |
@@ -61,7 +64,7 @@ and firmware version.
 | keepLINK | KP-9000-6XH-X2 V1.2 | No | [2M-PCB43-V1.2](devices/2M-PCB43-V1.2.md) | — | 4 + 2 | `KEEPLINK_KP_9000_6XH_X2_V1_2` |
 | keepLINK | KP-9000-6XH-X2 V2.1 | No | [2M-PCB43-V2.1](devices/2M-PCB43-V2.1.md) | — | 4 + 2 | `KEEPLINK_KP_9000_6XH_X2_V2_1` |
 | keepLINK | KP-9000-6XHML-X2 V1.1 | Yes | [2M-PCB43-V1.1](devices/2M-PCB43-V1.1.md) | — | 4 + 2 | `KEEPLINK_KP_9000_6XHML_X2_V1_1` |
-| keepLINK | KP-9000-6XHML-X2 V1.2 | Yes | [2M-PCB43-V1.2](devices/2M-PCB43-V1.2.md) | — | 4 + 2 | `KEEPLINK_KP_9000_6XHML_X2_V1_2` |
+| keepLINK | KP-9000-6XHML-X2 V1.2 | Yes | [2M-PCB43-V1.2](devices/2M-PCB43-V1.2.md) | 2M | 4 + 2 | `KEEPLINK_KP_9000_6XHML_X2_V1_2` |
 | keepLINK | KP-9000-6XHML-X2 V2.1 | Yes | [2M-PCB43-V2.1](devices/2M-PCB43-V2.1.md) | — | 4 + 2 | `KEEPLINK_KP_9000_6XHML_X2_V2_1` |
 | keepLINK | KP-9000-9XH-X | Unknown | [2M-PCB23-V2.0](devices/2M-PCB23-V2.0.md) | — | 8 + 1 | `KEEPLINK_KP_9000_9XH_X` |
 | keepLINK | KP-9000-9XHML-X V2.2 | Yes | [2M-PCB23-V2.2](devices/2M-PCB23-V2.2.md) | 2M | 8 + 1 | `KEEPLINK_KP_9000_9XHML_X_V2_2` |
@@ -70,7 +73,9 @@ and firmware version.
 | keepLINK | KP-9000-9XHPML-X V1.1 | Yes | [2M-PCB51-ML-V1.1](devices/2M-PCB51-ML-V1.1.md) | 2M | 8 + 1 | `KEEPLINK_KP_9000_9XHPML_X_V1_1` |
 | keepLINK | KP-9000-9XHPML-X V1.2 | Yes | [2M-PCB51-ML-V1.2](devices/2M-PCB51-ML-V1.2.md) | 2M | 8 + 1 | `KEEPLINK_KP_9000_9XHPML_X_V1_2` |
 | keepLINK | KP-9000-9XHPML-X V3.1 | Yes | [2M-PCB23-V3.1](devices/2M-PCB23-V3.1.md) | — | 8 + 1 | `KEEPLINK_KP_9000_9XHPML_X_V3_1` |
+| KuWFi | HG0801XG-P | No | [HG0801XG_V1.1](devices/HG0801XG_V1.1.md) | 1M | 8 + 1 | `KUWFI_HG0801XG_P` |
 | Lianguo | 2G5F4_10G2 V1.01 | No | [2G5F4_10G2_V1.01 (LOS51)](devices/2G5F4_10G2_V1.01.md#lianguo-profile) | 0.5M | 4 + 2 | `LIANGUO_2G5F4_10G2_V1_01` |
+| Lianguo | LG-SG13P-2.5G | No | [4P_2.5G_V1.3](devices/4P_2.5G_V1.3.md) | 0.5M | 4 + 0 | `LIANGUO_LG_SG13P_2_5G` |
 | Lianguo | LG-SG4T2 | Unknown | [PCB-SWTG024AS-A-V2.0.1_19650](devices/PCB-SWTG024AS-A-V2.0.1_19650.md) | — | 4 + 2 | `LIANGUO_LG_SG4T2` |
 | Lianguo | LG-SG5T1 | No | [PCB-SWTG024AS-V2.0_16895](devices/PCB-SWTG024AS-V2.0_16895.md) | 0.5M | 5 + 1 | `LIANGUO_LG_SG5T1` |
 | Lianguo | LG-SG5T1 (WEB) | Yes | [PCB-SWTG024AS-A-V2.0.1_19650 (1S1C)](devices/PCB-SWTG024AS-A-V2.0.1_19650.md) | 2M | 5 + 1 | `LIANGUO_LG_SG5T1_WEB` |
@@ -81,15 +86,19 @@ and firmware version.
 | Mercury | SE106 Pro V1.0 | Yes | [2088501190](devices/2088501190.md) | 4M | 4 + 2 | `MERCURY_SE106_PRO_V1_0` |
 | Mercury | SE106 V2.0 | Unknown | [2088500793](devices/2088500793.md) | 4M | 5 + 1 | `MERCURY_SE106_V2_0` |
 | Mercury | SE106P | Unknown | [2088500677](devices/2088500677.md) | 4M | 5 + 1 | `MERCURY_SE106P` |
+| Mercury | SE106P Pro | Yes | [2088501834](devices/2088501834.md) | 4M | 5 + 1 | `MERCURY_SE106P_PRO` |
 | Mercury | SE109 Pro V1.0 | Unknown | [2088500906](devices/2088500906.md) | 4M | 8 + 1 | `MERCURY_SE109_PRO_V1_0` |
+| Mercury | SE109P Pro | Yes | [2088501109](devices/2088501109.md) | 4M | 8 + 1 | `MERCURY_SE109P_PRO` |
 | MERCUSYS | MS108GS-M2 | No | [2030501262](devices/2030501262.md) | 2M | 8 + 0 | `MERCUSYS_MS108GS_M2` |
 | MiMC | D4S2TX(P) | No | [PCB-K0402W-V3.0](devices/PCB-K0402W-V3.0.md) | — | 4 + 2 | `MIMC_D4S2TX_P` |
 | MiMC | D8S1TX | No | [PCB-K0801W-V2.0](devices/PCB-K0801W-V2.0.md) | — | 8 + 1 | `MIMC_D8S1TX` |
 | MokerLink | 2G040210GSM | Yes | [2M-PCB43-V1.1](devices/2M-PCB43-V1.1.md) | — | 4 + 2 | `MOKERLINK_2G040210GSM` |
+| MokerLink | 2G04210GSMX | Yes | [S600P-4G-1XTG-1S+_V1.02](devices/S600P-4G-1XTG-1S+_V1.02.md) | 2M | 5 + 1 | `MOKERLINK_2G04210GSMX` |
 | MokerLink | 2G05110GS | Unknown | [PCB-SWTG115AS-V1.0-11639](devices/PCB-SWTG115AS-V1.0-11639.md) | — | 5 + 1 | `MOKERLINK_2G05110GS` |
 | MokerLink | 2G08110GSN | No | [PCB-SWTG018AS-A-V2.0.1_19649](devices/PCB-SWTG018AS-A-V2.0.1_19649.md) | 0.5M | 8 + 1 | `MOKERLINK_2G08110GSN` |
 | MokerLink | POE-2G080110GS | No | [2M-PCB51-ML-V1.1 (UNMANAGED)](devices/2M-PCB51-ML-V1.1.md) | 4M | 8 + 1 | `MOKERLINK_POE_2G080110GS` |
 | MokerLink | ZX-SWTGW218AS | Yes | [PCB-SWTG118AS-V2.0-16029](devices/PCB-SWTG118AS-V2.0-16029.md) | 2M | 8 + 1 | `MOKERLINK_ZX_SWTGW218AS` |
+| Netcore | GS9 PB-2122 | No | [PB-2122](devices/PB-2122.md) | 4M | 8 + 1 | `NETCORE_GS9_PB_2122` |
 | NICGIGA | S25-0402-N | No | [SR-S25G2206F-N-V1.2](devices/SR-S25G2206F-N-V1.2.md) | 2M | 4 + 2 | `NICGIGA_S25_0402_N` |
 | OEM | GRJ-4GT-2SX | Unknown | [GRJ-4GT-2SX](devices/GRJ-4GT-2SX.md) | — | 4 + 2 | `OEM_GRJ_4GT_2SX` |
 | OEM | SWTG018AS-A V2.0.1 | Unknown | [PCB-SWTG018AS-A-V2.0.1_19649](devices/PCB-SWTG018AS-A-V2.0.1_19649.md) | — | 8 + 1 | `OEM_SWTG018AS_A_V2_0_1` |
@@ -106,11 +115,11 @@ and firmware version.
 | Ruiying | RY-5GT-1SX | No | [FG-5GT-1SX_V1.1](devices/FG-5GT-1SX_V1.1.md) | 4M | 5 + 1 | `RUIYING_RY_5GT_1SX` |
 | Ruiying | RY-5GT-1SX-POE | Unknown | [FG-5GT-1SX_V1.1](devices/FG-5GT-1SX_V1.1.md) | — | 5 + 1 | `RUIYING_RY_5GT_1SX_POE` |
 | Ruiying | RY-8GT-1SX | No | [FG-8GT-1SX](devices/FG-8GT-1SX.md) | 1M | 8 + 1 | `RUIYING_RY_8GT_1SX` |
+| Sirivision | S25G1109FP V1.3 | Yes | [S25G1109FP_V1.3](devices/S25G1109FP_V1.3.md) | 2M | 8 + 1 | `SIRIVISION_S25G1109FP_V1_3` |
+| Sirivision | S25G2006P-N-V1.1 | Unknown | [S25G2006P-N-V1.1](devices/S25G2006P-N-V1.1.md) | 2M | 6 + 0 | `SIRIVISION_S25G2006P_N_V1_1` |
+| Sirivision | S25G2106FP V1.1 | Yes | [S25G2106FP_V1.1](devices/S25G2106FP_V1.1.md) | 2M | 5 + 1 | `SIRIVISION_S25G2106FP_V1_1` |
 | Sirivision | S25G2206FP V1.1 | Yes | [S25G2206FP_V1.1](devices/S25G2206FP_V1.1.md) | 2M | 4 + 2 | `SIRIVISION_S25G2206FP_V1_1` |
-| Sirivision | SR-S25G1006-N | Unknown | [S25G2006P-N-V1.1](devices/S25G2006P-N-V1.1.md) | 2M | 6 + 0 | `SIRIVISION_SR_S25G1006_N` |
-| Sirivision | SR-S25G2106F | Unknown | [S25G2106FP_V1.1](devices/S25G2106FP_V1.1.md) | 2M | 5 + 1 | `SIRIVISION_SR_S25G2106F` |
-| Sirivision | SR-S25G2109F | Yes | [S25G1109FP_V1.3](devices/S25G1109FP_V1.3.md) | 2M | 8 + 1 | `SIRIVISION_SR_S25G2109F` |
-| Sirivision | SR-S25G2206F | No | [SR-S25G2206F-N-V1.2](devices/SR-S25G2206F-N-V1.2.md) | 2M | 4 + 2 | `SIRIVISION_SR_S25G2206F` |
+| Sirivision | SR-S25G2206F-N-V1.2 | No | [SR-S25G2206F-N-V1.2](devices/SR-S25G2206F-N-V1.2.md) | 2M | 4 + 2 | `SIRIVISION_SR_S25G2206F_N_V1_2` |
 | SODOLA | SL-SGT0108S | No | [25GF_10G_V1.03](devices/25GF_10G_V1.03.md) | 0.5M | 8 + 1 | `SODOLA_SL_SGT0108S` |
 | SODOLA | SL-SWTGW0108P | Yes | [S1100W-8GT-1SX_73N_V1.04](devices/S1100W-8GT-1SX_73N_V1.04.md) | 2M | 8 + 1 | `SODOLA_SL_SWTGW0108P` |
 | SODOLA | SL-SWTGW215AS-D | Yes | [PCB-SWTG115AS-V2.1-17443](devices/PCB-SWTG115AS-V2.1-17443.md) | 2M | 5 + 1 | `SODOLA_SL_SWTGW215AS_D` |
@@ -147,6 +156,7 @@ from the V3.0 unit below.
 | Brand | Model | Managed | PCB and notes | Flash | Ports |
 | --- | --- | --- | --- | --- | --- |
 | Binardat | 2G06-04210GS | No | [20240111, reported](devices/20240111.md) | — | 4 + 2 |
+| Davuaz | Da-K6402W | No | [PCB-K0402W-V3.0, reported](devices/PCB-K0402W-V3.0.md) | — | 4 + 2 |
 | HORACO | HC-SWTGW215AS | Yes | [PCB-SWTG024AS-A-V2.0.1_19650](devices/PCB-SWTG024AS-A-V2.0.1_19650.md) | 2M | 5 + 1 |
 | HORACO | LG-SWTG018AS / HC-ST0910G | No | [PCB-SWTG118AS-V1.0-11430](devices/PCB-SWTG118AS-V1.0-11430.md) | 0.5M | 8 + 1 |
 | HORACO | ZX-SWTG124AS | Yes | [PCB-SWTG024AS-V2.0-17452](devices/PCB-SWTG024AS-V2.0-17452.md) | — | 4 + 2 |
@@ -173,20 +183,21 @@ does not establish that every feature works on a given unit.
 
 - DOTX [DX-1006N](devices/DX-1006N.md)
 - EarthViewse [DQ-SH1204](devices/PCB-K0402W-V2.0.md)
-- Hasivo [S600W-4GT-2XGT-SE](devices/S600W-4GT-2XGT-SE.md)
+- Hasivo [S600W-4GT-1SX-1XGT](devices/S600P-4G-1XTG-1S+_V1.02.md), [S600W-4GT-2XGT-SE](devices/S600W-4GT-2XGT-SE.md)
 - Hisource [Hi-K0501WS V1.0](devices/PCB-K0501W-V1.0.md)
 - HORACO [ZX-SWTG015AS](devices/PCB-SWTG115AS-V1.0-11639.md)
 - HYWS [SGT0108S V1.03](devices/2G5F_10G_V1.03.md)
 - iKuai [IK-S3009MT](devices/IK-S3009MT.md)
 - JOJOLINK [JL-MS206F-25G](devices/SR-S25G2206F-N-V1.2.md)
 - keepLINK [KP-9000-4GHML](devices/2M-PCB79-4GH-V1.1.md), [KP-9000-6XH-X](devices/2M-PCB38-V1.1.md), [KP-9000-9XHPML-X V3.1](devices/2M-PCB23-V3.1.md), [KP-9000-9XH-X](devices/2M-PCB23-V2.0.md)
+- KuWFi [HG0801XG-P](devices/HG0801XG_V1.1.md)
 - Lianguo [LG-SG8T1 (WEB)](devices/SWTG018AS-A-V2.0.md)
 - Mercury [SE106](devices/2088500474.md), [SE106P](devices/2088500677.md), [SE106 V2.0](devices/2088500793.md), [SE109 Pro V1.0](devices/2088500906.md)
 - MiMC [D8S1TX](devices/PCB-K0801W-V2.0.md)
-- MokerLink [2G05110GS](devices/PCB-SWTG115AS-V1.0-11639.md)
+- MokerLink [2G04210GSMX](devices/S600P-4G-1XTG-1S+_V1.02.md), [2G05110GS](devices/PCB-SWTG115AS-V1.0-11639.md)
 - OEM [GRJ-4GT-2SX](devices/GRJ-4GT-2SX.md), [SWTG024AS V2.0 managed and unmanaged](devices/PCB-SWTG024AS-V2.0-17452.md), [ZX-SWTG018AS](devices/PCB-SWTG118AS-V1.0-11430.md)
 - Ruiying [RY-5GT-1SX](devices/FG-5GT-1SX_V1.1.md), [RY-5GT-1SX-POE](devices/FG-5GT-1SX_V1.1.md)
-- Sirivision [SR-S25G1006-N](devices/S25G2006P-N-V1.1.md), [SR-S25G2106F](devices/S25G2106FP_V1.1.md)
+- Sirivision [S25G2006P-N-V1.1](devices/S25G2006P-N-V1.1.md), [S25G2106FP V1.1](devices/S25G2106FP_V1.1.md)
 - Tenda [TEM2005D](devices/10061921-V1.1.md)
 - UGREEN [CM753-35048 A1](devices/CM753-35048-A1.md), [CM754-35049 A1](devices/CM754-35049-A1.md)
 - XikeStor [SKS3210-4E2X](devices/PCB-SWTG024AS-V2.0-17452.md)
@@ -198,7 +209,7 @@ does not establish that every feature works on a given unit.
 - [UGREEN CM754-15812 A2](devices/CM754-15812-A2.md) has partial copper forwarding
   checks. The [35049 A1](devices/CM754-35049-A1.md) has different wiring and awaits testing.
 - Owners reported normal operation of the [MiMC D4S2TX(P)](devices/PCB-K0402W-V3.0.md)
-  and [Sirivision SR-S25G2206F with the FP board](devices/S25G2206FP_V1.1.md).
+  and [Sirivision S25G2206FP V1.1](devices/S25G2206FP_V1.1.md).
   Their firmware versions and individual checks were not provided.
 - The [keepLINK KP-9000-9XHPML-X V3.1 PoE profile](poe-rtl8238b.md)
   requires a matching PSE image for PoE management. Other boards may supply

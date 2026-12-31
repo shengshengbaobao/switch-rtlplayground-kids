@@ -9,6 +9,7 @@ The keepLINK `KP-9000-9XHP-X` is a rebrand of the same product.
 | MokerLink | POE-2G080110GS | No | 2M-PCB51-ML-V1.1 | 4MB (W25Q32JV) | 8373N + 8224N |
 | keepLINK  | KP-9000-9XHP-X | No | 2M-PCB51-ML-V1.1 | 4MB (W25Q32JV) | 8373N + 8224N |
 | keepLINK  | KP-9000-9XHPML-X-AC | Yes | 2M-PCB51-ML-V1.1 | 2MB (W25Q16) | 8373N + 8224N |
+| keepLINK  | KP-9000-9XHPML-X-AU08 | Yes | 2M-PCB51-ML-V1.1 | 2MB (W25Q16JV) | 8373N + 8224N |
 
 ## Hardware overview
 Front
@@ -55,7 +56,6 @@ Tested on two units:
 
 - RJ45 ports, VLANs, LLDP.
 - SFP+ with a 10G optic and a 10G DAC.
-- Label MAC from `0x1FC000`.
 - Installing from the stock web UI with `installer/`. There is no public download of the stock firmware (V100.9.9.1.7), so back up the flash first.
 - PoE with the RTL8238C driver that waits on #712, see [this comment](https://github.com/logicog/RTLPlayground/pull/712#issuecomment-7076615670).
 - Reset button on GPIO48 (one unit).
@@ -67,6 +67,7 @@ Tested on two units:
 | MokerLink POE-2G080110GS | `MOKERLINK_POE_2G080110GS` |
 | keepLINK KP-9000-9XHP-X | `MOKERLINK_POE_2G080110GS` |
 | keepLINK KP-9000-9XHPML-X-AC | `KEEPLINK_KP_9000_9XHPML_X_V1_1` |
+| keepLINK KP-9000-9XHPML-X-AU08 | `KEEPLINK_KP_9000_9XHPML_X_V1_1` |
 
 	make MACHINE=MOKERLINK_POE_2G080110GS
 	make MACHINE=KEEPLINK_KP_9000_9XHPML_X_V1_1

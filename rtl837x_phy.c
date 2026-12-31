@@ -135,22 +135,16 @@ static bool rtl8224_sds_write(uint16_t sds_cmd, __xdata uint16_t value)
 
 bool rtl8224_phy_enable(void) __banked
 {
-	uint16_t pval;
-
-	// p001e.0a90:00f3 R02f8-000000f3 R02f4-000000fc P000001.1e000a90:00fc
-	print_string("\r\nrtl8224_phy_enable called\r\n");
-	if (!rtl8224_read_reg_u16(RTL837X_CFG_PHY_MDI_REVERSE))
-		return false;
-	pval = SFR_DATA_U16;
-
-	// PHY Initialization:
-	REG_WRITE(0x2f8, 0, 0, pval >> 8, pval);
-	pval &= 0xfff0;
-	pval |= MDI_CFG_VALUE(machine.rtl8224_mdi_cfg);
-	REG_WRITE(0x2f4, 0, 0, pval >> 8, pval);
-
-	if (!rtl8224_write_reg_u16(RTL837X_CFG_PHY_MDI_REVERSE, pval))
-		return false;
+	if (machine.rtl8224_mdi_cfg != MDI_CFG_KEEP_RESET) {
+		if (!rtl8224_read_reg_u16(RTL837X_CFG_PHY_MDI_REVERSE))
+			return false;
+		uint16_t pval = SFR_DATA_U16;
+		REG_WRITE(0x2f8, 0, 0, pval >> 8, pval);
+		pval = (pval & 0xfff0) | MDI_CFG_VALUE(machine.rtl8224_mdi_cfg);
+		REG_WRITE(0x2f4, 0, 0, pval >> 8, pval);
+		if (!rtl8224_write_reg_u16(RTL837X_CFG_PHY_MDI_REVERSE, pval))
+			return false;
+	}
 	delay(50);
 
 	if (machine_detected.isN) {
@@ -272,9 +266,9 @@ void phy_config_8221b(uint8_t sds) __banked
 	// PHYCR2 PHY Specific Control Register 2, MMD 31. 0xA432), set bit 5: enable EEE
 	phy_modify(phy, PHY_MMD31, PHY_MMD31_PHYCR2, 0x0000, 0x0020);
 
-	//	p0307.003e:0000 P000008.0700003e:0001
-	// EEE avertisment 2 register MMMD 7.0x003e, set bit 0: 2.5G has EEE capability
-	phy_modify(phy, PHY_MMD_AN, PHY_EEE_ADV2, 0x0000, 0x0001);
+	// Apply the same advertisement limit before the first negotiation.
+	phy_modify(phy, PHY_MMD_AN, PHY_EEE_ADV2, PHY_EEE_BIT_2G5,
+		   machine.sds_flags[sds] & SDS_NO_EEE_2G5 ? 0 : PHY_EEE_BIT_2G5);
 	delay(20);
 
 	//	p031f.a442:043c P000008.1f00a442:0430
@@ -554,8 +548,7 @@ void phy_show(uint8_t port) __banked
 
 	// The actual PHY speed is in a Realtek propriatary register
 	print_string("\nLink speed: ");
-	phy_read(port, PHY_MMD31, PHY_MMD31_PHYSR);
-	v = SFR_DATA_U16;
+	v = phy_status(port);
 	switch(((v & 0x0600) >> 7) | ((v & 0x0030) >> 4)) {
 	case 0:
 		print_string("10M");

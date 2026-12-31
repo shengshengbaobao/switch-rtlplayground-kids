@@ -16,6 +16,9 @@
 #include "machine.h"
 #include "phy.h"
 #include "boot.h"
+#ifdef POE_IP808AR
+#include "poe.h"
+#endif
 #include "timer.h"
 
 extern __code const struct machine machine;
@@ -80,8 +83,10 @@ void early_boot_handle_button(void) __banked
 	if (timer_expired(&hold_min)) {
 		print_string("[Button held 10s-30s at boot; restoring default config]\n");
 		set_sys_led_state(SYS_LED_FAST);
-		flash_default_config();
-		delay(3UL * SYS_TICK_HZ);
+		if (flash_default_config())
+			delay(3UL * SYS_TICK_HZ);
+		else
+			print_string("[Flash timeout; default config write failed]\n");
 	}
 }
 
@@ -242,11 +247,8 @@ void init_smi(void) __banked
 
 	// Program the PHY addresses for MAC 6-8.
 	uint8_t phy_addr_mac8 = 0x1f;
-	for (uint8_t sds = 0; sds < 2; sds++) {
-		uint8_t mac = sds ? MAC_SDS1 : MAC_SDS0;
-		if (machine.sds_settings[sds].usage == SDS_EPHY && SMI_PORT(mac) == MAC_SDS1)
-			phy_addr_mac8 = machine.sds_settings[sds].sds_settings_t.ephy.phy_addr;
-	}
+	if (machine.sds_settings[1].usage == SDS_EPHY)
+		phy_addr_mac8 = machine.sds_settings[1].sds_settings_t.ephy.phy_addr;
 	// Set address of external PHY connected MAC 8 / SDS 1
 	//  [ 100 00 ] | 00 111 | 0 0110, port 8 = 0b10000 = 0x10
 	REG_WRITE(RTL837X_REG_SMI_PORT6_9_ADDR, 0x00, 0x00, phy_addr_mac8 << 2, 0xe6);
@@ -326,12 +328,19 @@ void setup_i2c(void) __banked
 		print_string("Configuring I2C for SFP idx="); print_byte(sfp);
 		i2c_pin_mux(machine.sds_settings[sfp].sds_settings_t.sfp.i2c);
 	}
+#ifdef POE_IP808AR
+	i2c_pin_mux(ip808ar.i2c);
+#endif
 	if (machine.gpio_exp.addr) {
 		print_string("Configuring I2C for GPIO expander");
 		i2c_pin_mux(machine.gpio_exp.i2c);
 	}
 	reg_write_m(RTL837X_PIN_MUX_1);
+#ifdef POE_IP808AR
+	REG_SET(RTL837X_REG_I2C_MST_IF_CTRL, ip808ar.master_ctrl);
+#endif
 
 	if (machine.gpio_exp.addr)
-		gpio_exp_setup();
+		if (!gpio_exp_setup())
+			print_string("GPIO expander initialization timed out or was not acknowledged.\n");
 }

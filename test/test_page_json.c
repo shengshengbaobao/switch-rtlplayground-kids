@@ -96,6 +96,9 @@ static void t_vlan(void)
 	CHECK(has("\"name\":\"lab\""), "name comes from the name table");
 	CHECK(has("\"pvid\":[1,3]"), "pvid array has ports 1 and 3, not 5");
 	CHECK(balanced(), "valid JSON");
+	send_vlanlist(10);
+	CHECK(has("\"id\":10,\"name\":\"lab\",\"untagged_members\":[1,5],\"tagged_members\":[3]"),
+	      "VLAN list membership matches the per-VLAN endpoint");
 }
 
 static void t_vlanlist(void)
@@ -110,10 +113,12 @@ static void t_vlanlist(void)
 	management_vlan = 10;
 	send_vlanlist(1);
 	CHECK(has("\"mgmt\":10"), "management VLAN");
-	CHECK(has("{\"id\":10,\"name\":\"lab\"}"), "VLAN 10 with its name");
-	CHECK(has("{\"id\":20,\"name\":\"\"}"), "VLAN 20 without a name");
-	CHECK(has("{\"id\":4094,\"name\":\"top\"}"), "VLAN 4094 is the last one listed");
-	CHECK(count("\"id\":") == 3, "and nothing else");
+	CHECK(has("\"id\":10,\"name\":\"lab\""), "VLAN 10 with its name");
+	CHECK(has("\"untagged_members\":["), "VLAN pages include untagged member ports");
+	CHECK(has("\"tagged_members\":["), "VLAN pages include tagged member ports");
+	CHECK(has("\"id\":20,\"name\":\"\""), "VLAN 20 without a name");
+	CHECK(has("\"id\":4094,\"name\":\"top\""), "VLAN 4094 is the last one listed");
+	CHECK(count("\"id\":") == 3, "all VLAN entries are present");
 	CHECK(balanced(), "valid JSON");
 	vlan_delete(20);
 	send_vlanlist(1);
@@ -121,7 +126,7 @@ static void t_vlanlist(void)
 	/* A full response continues at the first valid VID that did not fit. */
 	hw_reset(); vlan_names[0] = 0;
 	for (uint16_t vid = 1; vid <= 4094; vid++)
-		make_vlan(vid, 1, 0);
+		make_vlan(vid, 0x01ff, 0x0101);
 	uint16_t start = 1;
 	while (start <= 4094) {
 		send_vlanlist(start);
@@ -154,6 +159,7 @@ static void t_l2(void)
 	put(0x010, 0x01, 1, 4, false);
 	put(0x020, 0x02, 2, CPU_LOGICAL_PORT, true);
 	put(0x8f0, 0x03, 1, 7, false);
+	hw_reg_set(RTL837x_TBL_DATA_0, 1u << 18);
 	send_l2(0);
 	CHECK(count("\"mac\":") == 4, "three entries, and the first one again: that repeat is how the page sees the wrap");
 	CHECK(count("\"idx\":\"0010\"") == 2 && strstr(body(), "\"idx\":\"0010\"}]"), "the repeat closes the list");
@@ -276,7 +282,9 @@ static void t_dhcp_snoop_status(void)
 	hw_reset(); out_reset();
 	dhcp_snoop_on = 1;
 	dhcp_snoop_trust = (1 << 0) | (1 << 3);
+	second_counter = 0x89abcdefUL;
 	send_basic_info();
+	CHECK(has("\"uptime\":\"0x89abcdef\""), "uptime uses the software seconds counter across all bytes");
 	CHECK(has("\"hw_ver\":\"HOSTTEST\"") && has("\"pcb_ver\":\"TEST_BOARD\"") &&
 	      has("\"hostname\":\"hosttest\""), "product, PCB and hostname are distinct");
 	CHECK(has("\"dhcp_snoop\":true,\"dhcp_trusted_ports\":[1,4]"), "trusted logical ports become front-panel numbers");

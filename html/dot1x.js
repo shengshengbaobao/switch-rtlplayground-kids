@@ -111,9 +111,10 @@ export function initDot1x() {
     }
 
     function dot1xLoad() {
-        if (curTab !== "dot1x" || applying) return;
+        var ticket = tabTicket("dot1x");
+        if (!tabTicketCurrent(ticket) || applying) return;
         return getJSON("/dot1x.json").then(function(s) {
-            if (curTab !== "dot1x" || applying) return;
+            if (!tabTicketCurrent(ticket) || applying) return;
             if (!current || !enabled.disabled) enabled.checked = s.on;
             if (!current) enabled.disabled = false;
             renderSettings(s);
@@ -140,6 +141,7 @@ export function initDot1x() {
                     ]);
                     tr.insertCell().append(mb, h("span", {text: "-"}));
                     for (var i = 0; i < 3; i++) tr.insertCell();
+                    labelPortRow(tr);
                 });
             }
             s.ports.forEach(function(p, i) {

@@ -26,7 +26,25 @@ endpoints change device state. `/l2_del.json` deletes an L2 entry,
 `/cmd_log_clear` clears command history and `/reset` schedules a reboot.
 Avoid issuing these as read-only probes.
 
+## Port LEDs
 
+Send `led` in the body of an authenticated `POST /cmd` to read `ports on`
+or `ports off`. Use `led ports on` or `led ports off` to control the
+copper and SFP indicators together. Enabling them restores the board's
+original port mask. SYS and PWR follow the board settings.
+
+### Panel diagnostics
+
+On the same endpoint, `led debug` reads the SYS output mode and the
+board default, for example `sys fast normal on`. Use `led debug off`,
+`led debug fast`, `led debug slow` or `led debug on` to test that output.
+Each command returns the readback of bits 17–16 of register `0x6520`.
+Use `led debug normal` to restore the board default after testing.
+Boot and reset handling can also change this mode.
+
+These commands are excluded from command history and startup configuration.
+The port mask and independent PWR wiring are unchanged. Use `leds` for a
+full register dump. Confirm visible behavior on the actual board.
 
 ## Factory reset
 
@@ -307,6 +325,12 @@ Object representing static and LACP lags
 
 
 ## ports
+
+Each row includes the [traffic fields](#traffic) for the same physical port.
+The examples below show the configuration and module fields only.
+Use `/traffic.json` for counters and link state alone. Both endpoints return
+HTTP 503 if the statistics engine times out.
+
 ```json
 [
     {"port":1,"name":"","isSFP":false,"enabled":true,"adv":["2.5G","1G","100M-FD","100M-HD","10M-HD","10M-FD"],"mtu":"0x3fff"},
@@ -351,7 +375,7 @@ for ports 1–8. Each entry includes `port`. A successful controller read adds
 | `hello` | Hello time (s)
 | `maxage` | Max Age (s)
 | `fwd` | This device's configured foward delay (s)
-| `txhold` | Transmit Hold
+| `txhold` | Maximum BPDUs sent per port per second
 | `pcs` | Path cost ("short" or "long")
 | `bh` | BPDU behaviour while disabled, "flood" or "filter"
 | `tcs` | Seconds since last topology change
@@ -431,6 +455,12 @@ for ports 1–8. Each entry includes `port`. A successful controller read adds
 | `macs` | Number of MAC addresses learned from this port
 
 ## vlan
+
+Use `/vlan.json?vid=<1-4094>`. A malformed ID returns HTTP 400. A missing
+VLAN returns 404. A table timeout returns 503 and discards partial results.
+A failed VLAN or PVID command stops the batch. Earlier commands may already
+have taken effect, so reload the table before retrying.
+
 ```json
 {
     "untagged_members":[1,2,3,4,5,8,9],
@@ -441,8 +471,8 @@ for ports 1–8. Each entry includes `port`. A successful controller read adds
 ```
 | Property | Description
 |----------|------------
-| `untagged_members` | Ports that will send participate in this VLAN by transmitting untagged frames
-| `tagged_members` | Ports that will send participate in this VLAN by transmitting and receiving tagged frames
+| `untagged_members` | Ports that transmit untagged frames
+| `tagged_members` | Ports that transmit tagged frames
 | `name` | The name of the VLAN
 | `pvid` | List of physical ports that have their Port VLAN ID set to this VLAN
 
@@ -475,18 +505,23 @@ Array of port settings
 | `rate` | The value of the limit
 
 ## vlanlist
+
+Start at `/vlanlist.json`. When a page contains `next`, request
+`/vlanlist.json?from=<next>` until the field is absent. A table timeout
+returns HTTP 503. Discard the incomplete list and restart the scan.
+
 ```json
 {
-    "mgmt":1,"vlan":[
-        {"id":1,"name":""},
-        {"id":2,"name":"vlanTwo"},
-        ...
+    "mgmt":1,"pvid":[1,1,2,2,1,1],"vlan":[
+        {"id":1,"name":"","untagged_members":[1,2,5,6],"tagged_members":[]},
+        {"id":2,"name":"vlanTwo","untagged_members":[3,4],"tagged_members":[5]}
     ]
 }
 ```
 | Property | Description
 |----------|------------
 | `mgmt` | The management VLAN ID
+| `pvid` | Configured PVIDs in physical port order, starting at port 1. Discard the scan if this array or `mgmt` changes between pages.
 | `vlan` | Array of VLAN objects
 
 ### VLAN Objects
@@ -495,3 +530,5 @@ Array of port settings
 |----------|------------
 | `id` | The VLAN id
 | `name` | The VLAN name
+| `untagged_members` | Physical ports transmitting untagged frames
+| `tagged_members` | Physical ports transmitting tagged frames

@@ -3,6 +3,7 @@
 #include "rtl837x_regs.h"
 #include "rtl837x_sfr.h"
 #include "rtl837x_acl.h"
+#include "rtl837x_port.h"
 #include "page_impl.h"
 #include "machine.h"
 
@@ -59,19 +60,12 @@ static void acl_hex_reg(uint16_t reg)
 	acl_hex(acl_read(reg));
 }
 
-static void acl_table_wait(void)
+static bool acl_table(uint8_t type, __xdata uint8_t idx)
 {
-	uint8_t guard = 0;
-	do {
-		reg_read_m(RTL837X_TBL_CTRL);
-	} while ((sfr_data[3] & TBL_EXECUTE) && ++guard);
-}
-
-static void acl_table(uint8_t type, __xdata uint8_t idx)
-{
-	acl_table_wait();
+	if (!port_table_ready())
+		return false;
 	REG_WRITE(RTL837X_TBL_CTRL, 0, idx, type, TBL_EXECUTE);
-	acl_table_wait();
+	return port_table_ready();
 }
 
 void send_acl(void) __banked
@@ -113,10 +107,12 @@ void send_acl_rules(uint8_t idx) __banked __reentrant
 		if (!ACL_IS_USED(i)) continue;
 		if (count == 4) break;
 		if (count++) outbuf[slen++] = ',';
-		acl_table(TBL_ACL_RULE, i);
+		if (!acl_table(TBL_ACL_RULE, i))
+			goto timeout;
 		for (slot = 0; slot < 5; slot++)
 			page_acl_x[slot] = acl_read(RTL837x_L2_DATA_OUT_A + (slot << 2));
-		acl_table(TBL_ACL_RULE, 0x80 | i);
+		if (!acl_table(TBL_ACL_RULE, 0x80 | i))
+			goto timeout;
 		for (slot = 0; slot < 5; slot++)
 			page_acl_y[slot] = acl_read(RTL837x_L2_DATA_OUT_A + (slot << 2));
 		acl_text("{\"n\":"); acl_number(i + 1);
@@ -142,7 +138,8 @@ void send_acl_rules(uint8_t idx) __banked __reentrant
 			acl_number(care); outbuf[slen++] = ']';
 		}
 		acl_text("],\"act\":[");
-		acl_table(TBL_ACL_ACT, i);
+		if (!acl_table(TBL_ACL_ACT, i))
+			goto timeout;
 		for (slot = 0; slot < 3; slot++) {
 			if (slot) outbuf[slen++] = ',';
 			acl_hex_reg(RTL837x_L2_DATA_OUT_A + (slot << 2));
@@ -151,6 +148,9 @@ void send_acl_rules(uint8_t idx) __banked __reentrant
 	}
 	acl_text("],\"next\":"); acl_number(i < ACL_RULES ? i + 1 : 0);
 	outbuf[slen++] = '}';
+	return;
+timeout:
+	table_unavailable();
 }
 
 void send_acl_ranges(uint8_t kind) __banked __reentrant
@@ -193,12 +193,14 @@ void send_acl_meters(uint8_t idx) __banked
 
 	slen = strtox(outbuf, HTTP_RESPONSE_JSON);
 	acl_text("{\"meters\":[");
-	end = idx + 8;
+	/* One mode/IFG word covers 32 meters. Even 32 maximal records
+	 * (59 bytes each including the comma) fit in TCP_OUTBUF_SIZE. */
+	end = (idx & 0xe0) + 32;
 	if (end > ACL_METERS) end = ACL_METERS;
+	mode = acl_read(RTL837X_METER_MODE + ((idx >> 5) << 2));
+	ifg = acl_read(RTL837X_METER_IFG + ((idx >> 5) << 2));
 	for (i = idx; i < end; i++) {
 		if (i != idx) outbuf[slen++] = ',';
-		mode = acl_read(RTL837X_METER_MODE + ((i >> 5) << 2));
-		ifg = acl_read(RTL837X_METER_IFG + ((i >> 5) << 2));
 		acl_text("{\"n\":"); acl_number(i);
 		acl_text(",\"rate\":"); acl_number(acl_read(RTL837X_METER_RATE + ((uint16_t)i << 2)) & 0xffffff);
 		acl_text(",\"burst\":"); acl_number(acl_read(RTL837X_METER_BURST + ((uint16_t)i << 2)) & 0xfffffff);

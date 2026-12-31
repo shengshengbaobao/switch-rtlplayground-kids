@@ -115,6 +115,7 @@ enum sds_type {
 };
 
 enum sds_flags {
+	SDS_NO_EEE_2G5 = 1 << 0,       // Suppress 2.5G EEE on the attached PHY.
 	SDS_SKIP_SGMII_REG04 = 1 << 1, // Leave PCS REG04 bit 2 unchanged in (Hi)SGMII.
 	SDS_USE_AN_PATCH_B = 1 << 2,   // Use revision-B analog tuning on non-N silicon.
 	SDS_RECOVER_LINK = 1 << 3,    // Poll for loss of SerDes sync or link.
@@ -192,7 +193,6 @@ struct machine {
 	uint32_t led_sets[4][4];
 	uint8_t led_mux_custom;
 	uint8_t led_mux[28];
-	uint32_t mac_flash_offset;
 	// Read the flash with single-IO (CMD_FREAD) instead of DIO for MMIO/code
 	// fetch. Set for boards whose flash chip is not usable in DIO mode, which
 	// shows up as a board that does not boot at all, garbled console output or
@@ -202,7 +202,7 @@ struct machine {
 	// Internal PHY MDI polarity. Use MDI_CFG(), MDI_CFG_KEEP_RESET, or zero
 	// for the legacy setting.
 	uint8_t mdi_cfg;
-	// External RTL8224 pair polarity. Use MDI_CFG() or zero for MDI_DEFAULT.
+	// External RTL8224 pair polarity, independent of the internal PHYs.
 	uint8_t rtl8224_mdi_cfg;
 	uint8_t sds_flags[2];
 	struct gpio_exp gpio_exp;
@@ -224,15 +224,11 @@ extern __xdata struct machine_runtime machine_detected;
 #ifdef BOARD_SERDES_CONFIG
 void machine_serdes_config(uint8_t sds, enum sds_modes mode) __banked;
 #endif
+#ifdef BOARD_SERDES_10G_START
+void machine_serdes_10g_start(uint8_t sds) __banked;
+#endif
 #ifdef BOARD_PHY_INIT
 bool machine_phy_init(uint8_t mac) __banked;
-#endif
-
-// Logical MACs can share a management interface with a different data lane.
-#ifdef BOARD_SMI_SOURCE
-#define SMI_PORT(mac) ((mac) == BOARD_SMI_SOURCE ? BOARD_SMI_TARGET : (mac))
-#else
-#define SMI_PORT(mac) (mac)
 #endif
 
 #define PHY_FAILED(mac) ((machine_detected.failed_phys & ((uint16_t)1 << (mac))) != 0)

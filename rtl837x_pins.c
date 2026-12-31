@@ -79,42 +79,34 @@ static void gpio_mux_setup(uint8_t pin) __banked
 __xdata uint8_t gpio_exp_out[2];
 __xdata uint8_t gpio_exp_dir[2];
 
-static bool i2c_wait(void) __reentrant
+bool i2c_transfer(uint8_t bus, uint8_t dev, uint8_t reg, uint8_t len) __banked __reentrant
 {
-	uint16_t polls = 0;
-	do {
+	if (len > 16)
+		return false;
+	REG_WRITE(RTL837X_REG_I2C_IN, 0, 0, 0, reg);
+	REG_WRITE(RTL837X_REG_I2C_CTRL, 0,
+		  (1 << (I2C_MEM_ADDR_WIDTH - 16)) | (len ? len - 1 : 0),
+		  (dev >> 5) | bus, ((dev << 3) & 0xff) | (len ? 1 : 5));
+
+	/* The RTL837x I2C engine may take the full controller window for an
+	 * EEPROM transaction. Keep the wait bounded without cutting off valid SFP
+	 * reads on slower modules. */
+	uint16_t polls = 0xffff;
+	while (polls--) {
 		reg_read(RTL837X_REG_I2C_CTRL);
 		if (!(SFR_DATA_0 & 1))
 			return !(SFR_DATA_0 & 2);
-	} while (++polls);
+	}
 	return false;
 }
 
-/*
- * Transfer one register of the I2C GPIO expander: 0/1 inputs, 2/3 outputs,
- * 6/7 directions. A write sends the byte in RTL837X_REG_I2C_OUT, a read
- * leaves it there.
- */
-static bool gpio_exp_xfer(uint8_t reg, bool write) __banked
-{
-	uint8_t dev = machine.gpio_exp.addr;
-
-	REG_WRITE(RTL837X_REG_I2C_IN, 0, 0, 0, reg);
-	REG_WRITE(RTL837X_REG_I2C_CTRL, 0x00,
-		  0x1 << (I2C_MEM_ADDR_WIDTH - 16),
-		  (dev >> 5) | machine.gpio_exp.i2c,
-		  ((dev << 3) & 0xff) | (write ? 0x5 : 0x1));
-
-	return i2c_wait();
-}
-
-static void gpio_exp_write(uint8_t reg, uint8_t val) __banked
+static bool gpio_exp_write(uint8_t reg, uint8_t val) __banked
 {
 	REG_WRITE(RTL837X_REG_I2C_OUT, 0, 0, 0, val);
-	gpio_exp_xfer(reg, true);
+	return i2c_transfer(machine.gpio_exp.i2c, machine.gpio_exp.addr, reg, 0);
 }
 
-void gpio_exp_setup(void) __banked
+bool gpio_exp_setup(void) __banked
 {
 	gpio_exp_out[0] = machine.gpio_exp.out[0];
 	gpio_exp_out[1] = machine.gpio_exp.out[1];
@@ -122,16 +114,18 @@ void gpio_exp_setup(void) __banked
 	gpio_exp_dir[1] = machine.gpio_exp.dir[1];
 
 	// Levels first, so pins that become outputs start at them
-	gpio_exp_write(2, gpio_exp_out[0]);
-	gpio_exp_write(3, gpio_exp_out[1]);
-	gpio_exp_write(6, gpio_exp_dir[0]);
-	gpio_exp_write(7, gpio_exp_dir[1]);
+	if (!gpio_exp_write(2, gpio_exp_out[0]) ||
+	    !gpio_exp_write(3, gpio_exp_out[1]) ||
+	    !gpio_exp_write(6, gpio_exp_dir[0]) ||
+	    !gpio_exp_write(7, gpio_exp_dir[1]))
+		return false;
+	return true;
 }
 
 bool gpio_exp_test(uint8_t pin) __banked
 {
 	pin -= GPIO_EXP_BASE;
-	if (!gpio_exp_xfer(pin >> 3, false))
+	if (!i2c_transfer(machine.gpio_exp.i2c, machine.gpio_exp.addr, pin >> 3, 1))
 		return true;
 	reg_read(RTL837X_REG_I2C_OUT);
 	return SFR_DATA_0 & (1 << (pin & 7));
@@ -148,8 +142,10 @@ void gpio_input_setup(uint8_t pin) __banked {
 
 	if (pin >= GPIO_EXP_BASE) {
 		pin -= GPIO_EXP_BASE;
-		gpio_exp_dir[pin >> 3] |= 1 << (pin & 7);
-		gpio_exp_write(6 + (pin >> 3), gpio_exp_dir[pin >> 3]);
+		uint8_t port = pin >> 3;
+		uint8_t dir = gpio_exp_dir[port] | (1 << (pin & 7));
+		if (gpio_exp_write(6 + port, dir))
+			gpio_exp_dir[port] = dir;
 		return;
 	}
 
@@ -171,11 +167,9 @@ void gpio_output(uint8_t pin, __xdata bool initial_val) __banked {
 		uint8_t port = offset >> 3;
 		uint8_t bit = 1 << (offset & 7);
 
-		if (initial_val)
-			gpio_exp_out[port] |= bit;
-		else
-			gpio_exp_out[port] &= ~bit;
-		gpio_exp_write(2 + port, gpio_exp_out[port]);
+		uint8_t value = initial_val ? gpio_exp_out[port] | bit : gpio_exp_out[port] & ~bit;
+		if (value != gpio_exp_out[port] && gpio_exp_write(2 + port, value))
+			gpio_exp_out[port] = value;
 		return;
 	}
 
@@ -201,10 +195,15 @@ void gpio_output_setup(uint8_t pin, __xdata bool initial_val) __banked {
 	if (pin >= GPIO_EXP_BASE) {
 		uint8_t offset = pin - GPIO_EXP_BASE;
 		uint8_t port = offset >> 3;
+		uint8_t bit = 1 << (offset & 7);
+		uint8_t value = initial_val ? gpio_exp_out[port] | bit : gpio_exp_out[port] & ~bit;
+		uint8_t dir = gpio_exp_dir[port] & ~bit;
 
-		gpio_output(pin, initial_val);
-		gpio_exp_dir[port] &= ~(1 << (offset & 7));
-		gpio_exp_write(6 + port, gpio_exp_dir[port]);
+		if (!gpio_exp_write(2 + port, value))
+			return;
+		gpio_exp_out[port] = value;
+		if (gpio_exp_write(6 + port, dir))
+			gpio_exp_dir[port] = dir;
 		return;
 	}
 
@@ -224,24 +223,12 @@ bool sfp_read_block(uint8_t slot, uint8_t reg, uint8_t len) __banked __reentrant
 	uint8_t dev;
 	uint8_t val;
 
-	len--;
-	if (len > 15)
+	dev = (reg & 0x80) ? 0x51 : 0x50; // diagnostics or module data
+	if (!len || !i2c_transfer(machine.sds_settings[slot].sds_settings_t.sfp.i2c,
+				   dev, reg & 0x7f, len))
 		return false;
 
-	dev = (reg & 0x80) ? 0x51 : 0x50;	// 0x51 holds the diagnostics, 0x50 the module data
-	reg &= 0x7f;
-
-	REG_WRITE(RTL837X_REG_I2C_IN, 0, 0, 0, reg);
-
-	REG_WRITE(RTL837X_REG_I2C_CTRL, 0x00,
-		  0x1 << (I2C_MEM_ADDR_WIDTH - 16) | len,
-		  (dev >> 5) | machine.sds_settings[slot].sds_settings_t.sfp.i2c,
-		  ((dev << 3) & 0xff) | 0x1);
-
-	if (!i2c_wait())
-		return false;
-
-	for (uint8_t i = 0; i <= len; i++) {
+	for (uint8_t i = 0; i < len; i++) {
 		switch (i & 0x3) {
 		case 0:
 			reg_read(RTL837X_REG_I2C_OUT + i);
@@ -272,7 +259,7 @@ bool sfp_read_block(uint8_t slot, uint8_t reg, uint8_t len) __banked __reentrant
  * pin: GPIO pin number 0-63
  * mode: GPIO_PULL_NONE, GPIO_PULL_UP or GPIO_PULL_DOWN
  */
-void gpio_set_pull_mode(uint8_t pin, uint8_t mode) __banked
+void gpio_set_pull_mode(uint8_t pin, uint8_t mode) __banked __reentrant
 {
 	uint8_t bit;
 	uint16_t pull_en;

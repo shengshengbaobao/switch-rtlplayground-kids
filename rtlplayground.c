@@ -34,7 +34,7 @@
 #include "machine.h"
 #include "phy.h"
 #include "syslog.h"
-#ifdef POE_RTL8238B
+#ifdef POE_ENABLED
 #include "poe.h"
 #endif
 #ifdef TELNET_CONSOLE
@@ -50,13 +50,6 @@
 #include "sfp.h"
 #include "rtl837x_acl.h"
 #include "rtl837x_dhcp_snoop.h"
-
-// Only blink SYS when an independent power indicator remains lit.
-#ifdef SEPARATE_SYS_LED
-#define SYS_LED_NORMAL SYS_LED_SLOW
-#else
-#define SYS_LED_NORMAL SYS_LED_ON
-#endif
 
 #ifdef MACHINE_PROFILE_HEADER
 #include MACHINE_PROFILE_HEADER
@@ -116,6 +109,9 @@ void crc16_bank1(__xdata uint8_t *v) __naked;
 #define SYSTICK_TIMER2_VALUE (0x10000 - TIMER2_DIV)
 
 __xdata uint8_t idle_ready;
+#ifdef STACK_WATERMARK
+__xdata volatile uint8_t stack_high_water;
+#endif
 
 __code const uint8_t ownIP[] = { 192, 168, 10, 10 };
 __code const uint8_t gatewayIP[] = { 192, 168, 10, 1 };
@@ -123,6 +119,7 @@ __code const uint8_t netmask[] = { 255, 255, 255, 0};
 
 __xdata struct uip_eth_addr uip_ethaddr;
 
+__xdata uint32_t second_counter;
 volatile __xdata uint32_t ticks;
 extern volatile __xdata uint32_t snmp_uptime;
 
@@ -184,9 +181,6 @@ volatile __bit link_irq;
 volatile __bit rx_irq;
 volatile __bit tick_pending;
 __bit cmd_available;
-// Last known state of the SFP detection/Loss of Signal pins
-__xdata bool button_last;
-__xdata uint8_t button_sec_counter_last;
 volatile __bit tx_buf_empty;
 
 
@@ -235,6 +229,11 @@ void isr_timer0(void) __interrupt(1)
 // Timer2: Handle SYS_TICK
 void isr_timer2(void) __interrupt(5)
 {
+#ifdef STACK_WATERMARK
+	/* Timer sampling includes the ISR frame and can miss shorter peaks. */
+	if (SP > stack_high_water)
+		stack_high_water = SP;
+#endif
 	ticks++;
 	if (!(ticks & 1))
 		snmp_uptime++;
@@ -617,25 +616,68 @@ void setup_timer2(void)
 }
 
 
+/* Bound every switch-register engine transaction so a stuck ASIC cannot stop
+ * the main loop or a web request forever. Keep the poll state in XDATA because
+ * this macro is used by the hot register helpers and must not grow their IRAM
+ * overlay frames. */
+__bit sfr_exec_failed;
+#define WAIT_SFR_EXEC() do { \
+	uint16_t sfr_polls = 0xffff; \
+	sfr_exec_failed = 1; \
+	do { \
+		if (SFR_EXEC_STATUS == 0) { \
+			sfr_exec_failed = 0; \
+			break; \
+		} \
+	} while (--sfr_polls); \
+} while (0)
+
+static __bit reg_m_failed;
+
 void reg_read(uint16_t reg_addr)
 {
+	WAIT_SFR_EXEC();
+	if (sfr_exec_failed) {
+		SFR_DATA_U16_UPPER = 0xffff;
+		SFR_DATA_U16 = 0xffff;
+		return;
+	}
 	SFR_REG_ADDR_U16 = reg_addr;
 	SFR_EXEC_GO = SFR_EXEC_READ_REG;
-	do {
-	} while (SFR_EXEC_STATUS != 0);
+	WAIT_SFR_EXEC();
+	if (sfr_exec_failed) {
+		SFR_DATA_U16_UPPER = 0xffff;
+		SFR_DATA_U16 = 0xffff;
+	}
 	/* The result is now in SFR A4, A5, A6, A7 */
 }
 
 
 void reg_read_m(uint16_t reg_addr)
 {
+	reg_m_failed = 0;
+	WAIT_SFR_EXEC();
+	if (sfr_exec_failed) {
+		SFR_DATA_U16_UPPER = 0xffff;
+		SFR_DATA_U16 = 0xffff;
+		sfr_data[0] = 0xff;
+		sfr_data[1] = 0xff;
+		sfr_data[2] = 0xff;
+		sfr_data[3] = 0xff;
+		reg_m_failed = 1;
+		return;
+	}
 #ifdef REGDBG
 	if (EA) { write_char('r'); print_byte(reg_addr >> 8); print_byte(reg_addr); write_char(':'); }
 #endif
 	SFR_REG_ADDR_U16 = reg_addr;
 	SFR_EXEC_GO = SFR_EXEC_READ_REG;
-	do {
-	} while (SFR_EXEC_STATUS != 0);
+	WAIT_SFR_EXEC();
+	if (sfr_exec_failed) {
+		SFR_DATA_U16_UPPER = 0xffff;
+		SFR_DATA_U16 = 0xffff;
+		reg_m_failed = 1;
+	}
 	sfr_data[0] = SFR_DATA_24;
 	sfr_data[1] = SFR_DATA_16;
 	sfr_data[2] = SFR_DATA_8;
@@ -648,16 +690,26 @@ void reg_read_m(uint16_t reg_addr)
 
 void reg_write(uint16_t reg_addr)
 {
+	WAIT_SFR_EXEC();
+	if (sfr_exec_failed)
+		return;
 	/* Data to write must be in SFR A4, A5, A6, A7 */
 	SFR_REG_ADDR_U16 = reg_addr;
 	SFR_EXEC_GO = SFR_EXEC_WRITE_REG;
-	do {
-	} while (SFR_EXEC_STATUS != 0);
+	WAIT_SFR_EXEC();
 }
 
 
 void reg_write_m(uint16_t reg_addr)
 {
+	if (reg_m_failed) {
+		reg_m_failed = 0;
+		return;
+	}
+	reg_m_failed = 0;
+	WAIT_SFR_EXEC();
+	if (sfr_exec_failed)
+		return;
 #ifdef REGDBG
 	if (EA) {
 		write_char('R'); print_byte(reg_addr >> 8); print_byte(reg_addr); write_char('-');
@@ -671,15 +723,14 @@ void reg_write_m(uint16_t reg_addr)
 	SFR_DATA_0 = sfr_data[3];
 
 	SFR_EXEC_GO = SFR_EXEC_WRITE_REG;
-	do {
-	} while (SFR_EXEC_STATUS != 0);
+	WAIT_SFR_EXEC();
 }
 
 
 /*
  * This sets a bit in the 32bit wide switch register reg_addr
  */
-void reg_bit_set(uint16_t reg_addr, char bit)
+void reg_bit_set(uint16_t reg_addr, char bit) __reentrant
 {
 	uint8_t bit_mask = 1 << (bit & 0x7);
 
@@ -693,7 +744,7 @@ void reg_bit_set(uint16_t reg_addr, char bit)
 /*
  * This sets a bit in the 32bit wide switch register reg_addr
  */
-void reg_bit_clear(uint16_t reg_addr, char bit)
+void reg_bit_clear(uint16_t reg_addr, char bit) __reentrant
 {
 	uint8_t bit_mask = 1 << (bit & 0x7);
 
@@ -708,7 +759,7 @@ void reg_bit_clear(uint16_t reg_addr, char bit)
 /*
  * This tests a bit in the 32bit wide switch register reg_addr
  */
-uint8_t reg_bit_test(uint16_t reg_addr, char bit)
+uint8_t reg_bit_test(uint16_t reg_addr, char bit) __reentrant
 {
 	uint8_t bit_mask = 1 << (bit & 0x7);
 
@@ -755,23 +806,6 @@ void get_random_32(void)
 }
 
 
-/* Read flash using the MMIO capabilities of the DW8051 core
- * Bank is < 0x3f and is the MSB
- * addr gives the address in the bank
- * Note that the address in the flash memory is not simply 0xbbaddr, because
- * the size of a bank is merely 0xc000.
- */
-uint8_t read_flash(uint8_t bank, __code const uint8_t *addr)
-{
-	uint8_t v;
-	uint8_t current_bank = PSBANK;
-
-	PSBANK = bank;
-	v = *addr;
-	PSBANK = current_bank;
-	return v;
-}
-
 /*
  * Read a SerDes register in the SoC
  * Input must be: sds_id = 0/1, page < 128,  reg <= 0xff
@@ -779,14 +813,20 @@ uint8_t read_flash(uint8_t bank, __code const uint8_t *addr)
  */
 void sds_read(uint8_t sds_id, uint8_t page, uint8_t reg)
 {
+	WAIT_SFR_EXEC();
+	if (sfr_exec_failed) {
+		SFR_DATA_U16 = 0xffff;
+		return;
+	}
 #ifdef REGDBG
 	print_string("q"); print_byte(sds_id); print_byte(page); print_byte(reg);
 #endif
 	SFR_93 = reg;			// 93
 	SFR_94 = page << 1 | sds_id;	// 94
 	SFR_EXEC_GO = SFR_EXEC_READ_SDS;
-	do {
-	} while (SFR_EXEC_STATUS != 0);
+	WAIT_SFR_EXEC();
+	if (sfr_exec_failed)
+		SFR_DATA_U16 = 0xffff;
 
 #ifdef REGDBG
 	write_char(':'); print_byte(SFR_DATA_8); print_byte(SFR_DATA_0); write_char(' ');
@@ -801,6 +841,9 @@ void sds_read(uint8_t sds_id, uint8_t page, uint8_t reg)
  */
 void sds_write_v(uint8_t sds_id, uint8_t page, uint8_t reg, uint16_t v)
 {
+	WAIT_SFR_EXEC();
+	if (sfr_exec_failed)
+		return;
 #ifdef REGDBG
 	print_string("Q"); print_byte(sds_id); print_byte(page); print_byte(reg);
 	write_char(':'); print_byte(v >> 8); print_byte(v); write_char(' ');
@@ -809,8 +852,7 @@ void sds_write_v(uint8_t sds_id, uint8_t page, uint8_t reg, uint16_t v)
 	SFR_93 = reg;
 	SFR_94 = page << 1 | sds_id;
 	SFR_EXEC_GO = SFR_EXEC_WRITE_SDS;
-	do {
-	} while (SFR_EXEC_STATUS != 0);
+	WAIT_SFR_EXEC();
 }
 
 
@@ -821,14 +863,22 @@ void sds_write_v(uint8_t sds_id, uint8_t page, uint8_t reg, uint16_t v)
  */
 void sds_modify(uint8_t sds_id, uint8_t page, uint8_t reg, uint16_t mask, uint16_t set)
 {
+	WAIT_SFR_EXEC();
+	if (sfr_exec_failed) {
+		SFR_DATA_U16 = 0xffff;
+		return;
+	}
 #ifdef REGDBG
 	print_string("q"); print_byte(sds_id); print_byte(page); print_byte(reg);
 #endif
 	SFR_93 = reg;			// 93
 	SFR_94 = page << 1 | sds_id;	// 94
 	SFR_EXEC_GO = SFR_EXEC_READ_SDS;
-	do {
-	} while (SFR_EXEC_STATUS != 0);
+	WAIT_SFR_EXEC();
+	if (sfr_exec_failed) {
+		SFR_DATA_U16 = 0xffff;
+		return;
+	}
 
 #ifdef REGDBG
 	write_char(':'); print_byte(SFR_DATA_8); print_byte(SFR_DATA_0); write_char(' ');
@@ -838,8 +888,7 @@ void sds_modify(uint8_t sds_id, uint8_t page, uint8_t reg, uint16_t mask, uint16
 	val |= set;
 	SFR_DATA_U16 = val;
 	SFR_EXEC_GO = SFR_EXEC_WRITE_SDS;
-	do {
-	} while (SFR_EXEC_STATUS != 0);
+	WAIT_SFR_EXEC();
 }
 
 
@@ -883,49 +932,6 @@ void print_phys_port(uint8_t port)
 }
 
 
-/*
-// TODO: This uses 2 DSEG bytes and is not used!
-void print_sds_reg(uint8_t sds_id, uint8_t page, uint8_t reg)
-{
-	sds_read(sds_id, page, reg);
-	print_phy_data();
-}
-*/
-
-char cmp_4(__xdata uint8_t a[], __xdata uint8_t b[])
-{
-	for (uint8_t i = 0; i < 4; i++) {
-		if (a[i] == b[i])
-			continue;
-		if (a[i] < b[i])
-			return -1;
-		else
-			return 1;
-	}
-	return 0;
-}
-
-void cpy_4(__xdata uint8_t dest[], __xdata uint8_t source[])
-{
-	for (uint8_t i = 0; i < 4; i++)
-		dest[i] = source[i];
-}
-
-
-void read_reg_timer(__xdata uint32_t * tmr)
-{
-	uint8_t * val = (uint8_t *)tmr;
-	SFR_REG_ADDR_U16 = RTL837X_REG_SEC_COUNTER;
-	SFR_EXEC_GO = SFR_EXEC_READ_REG;
-	do {
-	} while (SFR_EXEC_STATUS != 0);
-	*val++ = SFR_DATA_0;
-	*val++ = SFR_DATA_8;
-	*val++ = SFR_DATA_16;
-	*val = SFR_DATA_24;
-}
-
-
 // Delay for given number of ticks without doing housekeeping
 void delay(uint16_t t)
 {
@@ -940,7 +946,7 @@ void delay(uint16_t t)
  * Adds the TX header to a frame buffer and calls nic_tx_packet to send the packet
  * over the wire. vlan selects the optional 802.1Q tag; 0 sends untagged.
  */
-void tcpip_output_vlan(__xdata uint8_t *buffer, uint16_t len, uint16_t vlan)
+void tcpip_output_vlan(__xdata uint8_t *buffer, uint16_t len, uint16_t vlan) __reentrant
 {
 	__xdata struct nonq_frame *frame = (__xdata struct nonq_frame *)buffer;
 	__xdata struct q_frame *tagged = (__xdata struct q_frame *)buffer;
@@ -1136,70 +1142,66 @@ bool gpio_pin_test(uint8_t pin)
 }
 
 
-void flash_default_config(void)
+bool flash_default_config(void)
 {
-	__xdata uint32_t source = DEFAULT_CONFIG_START;
-	__xdata uint32_t dest = CONFIG_START;
-
+	_Static_assert(CONFIG_LEN % FLASH_BUF_SIZE == 0, "whole flash buffers");
 	flash_region.addr = CONFIG_START;
-	flash_sector_erase();
+	if (!flash_sector_erase_checked())
+		return false;
 
-	for (uint8_t i = 0; i < 8; i++) // 8 * 512 Byte = 4 kByte (1 sector)
-	{
-		flash_region.addr = source;
+	for (uint16_t offset = 0; offset < CONFIG_LEN; offset += FLASH_BUF_SIZE) {
+		flash_region.addr = DEFAULT_CONFIG_START + offset;
 		flash_region.len = FLASH_BUF_SIZE;
-		flash_read_bulk(flash_buf);
-		flash_region.addr = dest;
+		if (!flash_read_bulk_checked(flash_buf))
+			return false;
+		flash_region.addr = CONFIG_START + offset;
 		flash_region.len = FLASH_BUF_SIZE;
-		flash_write_bytes(flash_buf);
-		dest += FLASH_BUF_SIZE;
-		source += FLASH_BUF_SIZE;
+		if (!flash_write_bytes_checked(flash_buf))
+			return false;
 	}
 
 	print_string("Written default config to flash\n");
+	return true;
 }
 
-void handle_button(void)
+// Sample once per second. Saturate above the longest hold threshold.
+static void handle_button(void)
 {
-	if (machine.reset_pin == GPIO_NA) {
+	static __xdata uint8_t held;
+
+	if (machine.reset_pin == GPIO_NA)
 		return;
-	}
 
-	bool button_pressed = !gpio_pin_test(machine.reset_pin);
-	if (button_last != button_pressed)
-	{
-		print_string(button_pressed ? "Button pressed\n" : "Button released\n");
-		reg_read_m(RTL837X_REG_SEC_COUNTER);
-		uint8_t diff_sec_counter = sfr_data[3] - button_sec_counter_last;
-		button_last = button_pressed;
-		button_sec_counter_last = sfr_data[3];
-
-		if (!button_pressed)
-		{
-			if (diff_sec_counter > 10)
-			{
-				print_string(">10s button detected; reverting to default settings:\n");
-				flash_default_config();
-				print_string("Now resetting...\n");
-				reset_chip();
-			}
-			else if (diff_sec_counter > 3)
-			{
-				print_string(">3s button detected; resetting chip...\n");
-				reset_chip();
-			}
-			else
-			{
-				print_string("Short button press detected; no action.\n");
-				set_sys_led_state(SYS_LED_NORMAL);
-			}
-		}
-		else
-		{
-			// Give the user feedback for button press
+	if (!gpio_pin_test(machine.reset_pin)) {
+		if (!held) {
+			print_string("Button pressed\n");
 			set_sys_led_state(SYS_LED_SLOW);
 		}
+		if (held <= 10)
+			held++;
+		return;
 	}
+	if (!held)
+		return;
+
+	print_string("Button released\n");
+	if (held > 10) {
+		print_string(">10s button detected; reverting to default settings:\n");
+		if (!flash_default_config()) {
+			print_string("Flash timeout; default config was not fully written.\n");
+			set_sys_led_state(SYS_LED_NORMAL);
+			return;
+		}
+		print_string("Now resetting...\n");
+		reset_chip();
+	} else if (held > 3) {
+		print_string(">3s button detected; resetting chip...\n");
+		reset_chip();
+	} else {
+		print_string("Short button press detected; no action.\n");
+		set_sys_led_state(SYS_LED_NORMAL);
+	}
+	held = 0;
 }
 
 void check_links(void)
@@ -1210,7 +1212,7 @@ void check_links(void)
 	__xdata uint8_t change_sds[2] = { SDS_OFF, SDS_OFF };
 
 	reg_read_m(RTL837X_REG_LINKS);
-	if (cmp_4(sfr_data, linkbits_last) || (linkbits_p89 != linkbits_last_p89)) {
+	if (memcmp(sfr_data, linkbits_last, sizeof(linkbits_last)) || (linkbits_p89 != linkbits_last_p89)) {
 		print_string("\n<new link: ");
 		print_byte(linkbits_p89); print_byte(sfr_data[0]); print_byte(sfr_data[1]);
 		print_byte(sfr_data[2]); print_byte(sfr_data[3]);
@@ -1265,7 +1267,7 @@ void check_links(void)
 				write_char('\n');
 			}
 		}
-		cpy_4(linkbits_last, sfr_data);
+		memcpy(linkbits_last, sfr_data, sizeof(linkbits_last));
 		linkbits_last_p89 = linkbits_p89;
 
 		for (uint8_t sds = 0; sds < 2; sds++) {
@@ -1276,40 +1278,16 @@ void check_links(void)
 }
 
 
-//
-// An idle function that sleeps for 1 tick and does all the house-keeping
-//
 static void handle_tick(void)
 {
 	if (timer_expired(&second)) {
 		timer_reset(&second);
-		reg_read_m(RTL837X_REG_SEC_COUNTER);
-		uint8_t v = sfr_data[3];
-#ifdef DEBUG
-		print_string("  Tick counter: "); print_long(ticks); write_char('\n');
-#endif
-		v++;
-		sfr_data[3] = v;
-		if (!v) {
-			v = sfr_data[2];
-			v++;
-			sfr_data[2] = v;
-			if (!v) {
-				v = sfr_data[1];
-				v++;
-				sfr_data[1] = v;
-				if (!v) {
-					v = sfr_data[0];
-					v++;
-					sfr_data[0] = v;
-				}
-			}
-		}
-		reg_write_m(RTL837X_REG_SEC_COUNTER);
-		reg_read_m(RTL837X_REG_SEC_COUNTER);
+		second_counter++;
 
-		// Check for button presses once a second
 		handle_button();
+#ifdef POE_IP808AR
+		poe_poll();
+#endif
 		acl_poll();
 		if (dhcp_snoop_on)
 			dhcp_snoop_tick();
@@ -1329,7 +1307,8 @@ static void handle_tick(void)
 		}
 
 #ifdef DEBUG
-		print_sfr_data();
+		print_string("Uptime ");
+		print_long(second_counter);
 		write_char('\n');
 #endif
 	}
@@ -1464,6 +1443,9 @@ void setup_clock(void)
 #endif
 void phy_write_mask(uint16_t phy_mask, uint8_t dev_id, uint16_t reg, uint16_t v)
 {
+	WAIT_SFR_EXEC();
+	if (sfr_exec_failed)
+		return;
 #ifdef REGDBG
 	print_string("P"); print_byte(phy_mask>>8); print_byte(phy_mask); print_byte(dev_id); write_char('.'); print_byte(reg>>8); print_byte(reg); write_char(':');
 	print_byte(v>>8); print_byte(v); write_char(' ');
@@ -1473,8 +1455,7 @@ void phy_write_mask(uint16_t phy_mask, uint8_t dev_id, uint16_t reg, uint16_t v)
 	SFR_SMI_REG_U16 = reg;			// SFR_C2, SFR_C3
 	SFR_SMI_DEV = (phy_mask >> 8) | dev_id  << 3 | 2; // SFR_C4: bit 2 can also be set for some option
 	SFR_EXEC_GO = SFR_EXEC_WRITE_SMI;
-	do {
-	} while (SFR_EXEC_STATUS != 0);
+	WAIT_SFR_EXEC();
 }
 
 /*
@@ -1485,7 +1466,9 @@ void phy_write(uint8_t phy_id, uint8_t dev_id, uint16_t reg, uint16_t v)
 {
 	if (phy_id >= 16 || PHY_FAILED(phy_id))
 		return;
-	phy_id = SMI_PORT(phy_id);
+	WAIT_SFR_EXEC();
+	if (sfr_exec_failed)
+		return;
 	uint16_t phy_mask = bit_mask[phy_id];
 #ifdef REGDBG
 	print_string("P"); print_byte(phy_mask>>8); print_byte(phy_mask); print_byte(dev_id); write_char('.'); print_byte(reg>>8); print_byte(reg); write_char(':');
@@ -1496,8 +1479,7 @@ void phy_write(uint8_t phy_id, uint8_t dev_id, uint16_t reg, uint16_t v)
 	SFR_SMI_REG_U16 = reg;			// SFR_C2, SFR_C3
 	SFR_SMI_DEV = (phy_mask >> 8) | dev_id  << 3 | 2; // SFR_C4: bit 2 can also be set for some option
 	SFR_EXEC_GO = SFR_EXEC_WRITE_SMI;
-	do {
-	} while (SFR_EXEC_STATUS != 0);
+	WAIT_SFR_EXEC();
 }
 
 
@@ -1512,7 +1494,11 @@ void phy_read(uint8_t phy_id, uint8_t dev_id, uint16_t reg)
 		SFR_DATA_U16 = 0xffff;
 		return;
 	}
-	phy_id = SMI_PORT(phy_id);
+	WAIT_SFR_EXEC();
+	if (sfr_exec_failed) {
+		SFR_DATA_U16 = 0xffff;
+		return;
+	}
 #ifdef REGDBG
 	print_string("p"); print_byte(phy_id); print_byte(dev_id); write_char('.'); print_byte(reg>>8); print_byte(reg); write_char(':');
 #endif
@@ -1522,8 +1508,11 @@ void phy_read(uint8_t phy_id, uint8_t dev_id, uint16_t reg)
 	SFR_SMI_DEV = dev_id << 3 | 2;	// c4
 
 	SFR_EXEC_GO = SFR_EXEC_READ_SMI;
-	do {
-	} while (SFR_EXEC_STATUS != 0);
+	WAIT_SFR_EXEC();
+	if (sfr_exec_failed) {
+		SFR_DATA_U16 = 0xffff;
+		return;
+	}
 #ifdef REGDBG
 	print_byte(SFR_DATA_8); print_byte(SFR_DATA_0); write_char(' ');
 #endif
@@ -1541,16 +1530,19 @@ void phy_modify(uint8_t phy_id, uint8_t dev_id, uint16_t reg, uint16_t mask, uin
 {
 	if (phy_id >= 16 || PHY_FAILED(phy_id))
 		return;
-	phy_id = SMI_PORT(phy_id);
 	uint8_t smi_phy = dev_id << 3 | 2;
+	WAIT_SFR_EXEC();
+	if (sfr_exec_failed)
+		return;
 
 	// Read the data
 	SFR_SMI_REG_U16 = reg;		// c2, c2
 	SFR_SMI_PHY = phy_id;		// a5
 	SFR_SMI_DEV = smi_phy;		// c4
 	SFR_EXEC_GO = SFR_EXEC_READ_SMI;
-	do {
-	} while (SFR_EXEC_STATUS != 0);
+	WAIT_SFR_EXEC();
+	if (sfr_exec_failed)
+		return;
 
 	// Modify the reed data.
 	// TODO: Check if we directly can modify SFR register directly.
@@ -1565,8 +1557,7 @@ void phy_modify(uint8_t phy_id, uint8_t dev_id, uint16_t reg, uint16_t mask, uin
 	SFR_SMI_PHYMASK = SMI_MASK(phy_mask);		// SFR_C5
 	SFR_SMI_DEV = smi_phy | (phy_mask >> 8);
 	SFR_EXEC_GO = SFR_EXEC_WRITE_SMI;
-	do {
-	} while (SFR_EXEC_STATUS != 0);
+	WAIT_SFR_EXEC();
 }
 
 
@@ -1631,92 +1622,6 @@ void setup_serial_timer1(void)
 }
 
 
-void check_and_flash_update_image(void)
-{
-	flash_read_jedecid(); // This initializes also __xdata flash_size variable
-
-	print_string(get_flash_size_str()); print_string(" flash size detected. (1 MB is needed for image updating)\n");
-	if (flash_size < FIRMWARE_UPLOAD_START*2) {
-		print_string("Flash too small for updating; skipping update check\n");
-		return;
-	}
-
-	print_string("Checking for update image in flash... ");
-	// Check if an update image is in flash
-	flash_region.addr = FIRMWARE_UPLOAD_START;
-	flash_region.len = 0x100;
-	flash_read_bulk(flash_buf);
-	if (flash_buf[0] == 0x00 && flash_buf[1] == 0x40)
-	{
-		// Yes, flash the new image to the start of flash and reset
-		__xdata uint32_t dest = 0x0;
-		__xdata uint32_t source = FIRMWARE_UPLOAD_START;
-		__xdata uint16_t i = 0;
-		__xdata uint16_t j = 0;
-		__xdata uint8_t * __xdata bptr;
-		print_string("found update image!\nChecking integrity");
-		flash_init(0); // Re-initialize flash for non-DIO operation, otherwise flashing will fail
-		set_sys_led_state(SYS_LED_FAST);
-		crc_value = 0x0000;
-		for (i = 0; i < 1024; i++) {
-			flash_region.addr = source;
-			flash_region.len = FLASH_BUF_SIZE;
-			flash_read_bulk(flash_buf);
-			bptr = flash_buf;
-			for (j = 0; j < FLASH_BUF_SIZE; j++) {
-				crc16_bank1(bptr++);
-			}
-			source += FLASH_BUF_SIZE;
-			if (i%16 == 0) write_char('.');
-		}
-		if (crc_value == 0xb001) {
-			print_string("Checksum OK.\nUpdate in progress, moving firmware to start of flash");
-			source = FIRMWARE_UPLOAD_START;
-			// Don't copy the config area at the end of flash
-			for (i = 0; i < CONFIG_START/FLASH_BUF_SIZE; i++) {
-				flash_region.addr = source;
-				flash_region.len = FLASH_BUF_SIZE;
-				flash_read_bulk(flash_buf);
-				if (i%8 == 0) {
-					flash_region.addr = dest;
-					flash_sector_erase();
-					if (i%16 == 0) write_char('.');
-				}
-				flash_region.addr = dest;
-				flash_region.len = FLASH_BUF_SIZE;
-				flash_write_bytes(flash_buf);
-				dest += FLASH_BUF_SIZE;
-				source += FLASH_BUF_SIZE;
-			}
-			print_string("Done.\nDeleting uploaded flash image");
-			dest = FIRMWARE_UPLOAD_START;
-			for (register uint8_t i=0; i < 128; i++) // TODO: Erasing the entire 512kByte upload area is probably not necessary
-			{
-				flash_region.addr = dest;
-				flash_sector_erase();
-				dest += 0x1000;
-				if (i%4 == 0) write_char('.');
-			}
-			print_string("Done.\nResetting now");
-			delay(200);
-			reset_chip();
-		}
-		print_string("Checksum incorrect, please upload the image again\n");
-		print_string("Erasing bad uploaded flash image\n");
-		dest = FIRMWARE_UPLOAD_START;
-		for (register uint8_t i=0; i < 128; i++) {
-			flash_region.addr = dest;
-			flash_sector_erase();
-			dest += 0x1000;
-		}
-	}
-	else
-	{
-		print_string("no update image found.\n");
-	}
-}
-
-
 /* Called by the SDCC startup code before it copies XINIT to XISEG and clears XSEG.
  * Hardware reset starts us with MAP_FLASH_PAGE_TO_XDATA = 1, which maps xdata
  * 0x4000-0xbfff to the flash image (reads return flash, writes are lost), so it
@@ -1730,6 +1635,7 @@ unsigned char __sdcc_external_startup(void)
 void main(void)
 {
 	ticks = 0;
+	second_counter = 0;
 	dhcp_state.state = DHCP_OFF;
 	sbuf_ptr = 0;
 
@@ -1755,15 +1661,13 @@ void main(void)
 	// Flash controller should be initialized before any code in other banks is being fetched
 	// See this issue: https://github.com/logicog/RTLPlayground/issues/70
 	print_string("\nInitializing Flash controller\n");
-	flash_init(machine.flash_sio ? 0 : 1);
+	if (!flash_init_checked(machine.flash_sio ? 0 : 1))
+		print_string("Flash controller initialization timed out.\n");
 
 	// Set default for SFP pins so we can start up a module already inserted
 	sfp_pins_last = 0x33; // signal LOS and no module inserted (for both slots, even if only 1 present)
 	// We have not detected any link
 	linkbits_last[0] = linkbits_last[1] = linkbits_last[2] = linkbits_last[3] = linkbits_last_p89 = 0;
-
-	button_last = 0;
-	button_sec_counter_last = 0;
 
 	machine_detected.isRTL8373 = 0;
 	machine_detected.isN = 0;
@@ -1794,36 +1698,27 @@ void main(void)
 	sfp_speed[0] = sfp_speed[1] = SFP_SPEED_AUTO;
 	// Reset NIC
 	reg_bit_set(RTL837X_REG_RESET, RESET_NIC_BIT);
+	uint16_t nic_polls = 0xffff;
 	do {
 		reg_read(RTL837X_REG_RESET);
-	} while (SFR_DATA_0 & (1 << RESET_NIC_BIT));
+	} while ((SFR_DATA_0 & (1 << RESET_NIC_BIT)) && --nic_polls);
+	if (SFR_DATA_0 & (1 << RESET_NIC_BIT))
+		print_string("NIC reset timed out\n");
 	print_string("NIC reset\n");
 
 	uip_ipaddr(&uip_hostaddr, ownIP[0], ownIP[1], ownIP[2], ownIP[3]);
 	uip_ipaddr(&uip_draddr, gatewayIP[0], gatewayIP[1], gatewayIP[2], gatewayIP[3]);
 	uip_ipaddr(&uip_netmask, netmask[0], netmask[1], netmask[2], netmask[3]);
-	uip_ethaddr.addr[0] = 0xff;
-	if (machine.mac_flash_offset) {
-		flash_region.addr = machine.mac_flash_offset;
-		flash_region.len = FLASH_BUF_SIZE;
-		flash_read_bulk(flash_buf);
-		// accept only a real unicast, globally-administered address (reject blank/LAA/multicast/all-zero OUI)
-		if (flash_buf[0] != 0xff && !(flash_buf[0] & 0x03) && (flash_buf[0] | flash_buf[1] | flash_buf[2])) {
-			uip_ethaddr.addr[0] = flash_buf[0]; uip_ethaddr.addr[1] = flash_buf[1];
-			uip_ethaddr.addr[2] = flash_buf[2]; uip_ethaddr.addr[3] = flash_buf[3];
-			uip_ethaddr.addr[4] = flash_buf[4]; uip_ethaddr.addr[5] = flash_buf[5];
-		}
-	}
-	if (uip_ethaddr.addr[0] == 0xff) {  // no valid flash MAC -> generate locally-administered
-		reg_read_m(RTL837X_REG_CHIP_UUID);
-		uip_ethaddr.addr[0] = 0x06;  // LAA prefix
-		uip_ethaddr.addr[3] = sfr_data[0] ^ sfr_data[3];
-		uip_ethaddr.addr[4] = sfr_data[1] ^ sfr_data[3];
-		uip_ethaddr.addr[5] = sfr_data[2] ^ sfr_data[3];
-		reg_read_m(RTL837X_REG_CHIP_LOT_NO);
-		uip_ethaddr.addr[1] = sfr_data[0] ^ sfr_data[2];
-		uip_ethaddr.addr[2] = sfr_data[1] ^ sfr_data[3];
-	}
+
+	// Derive the default management MAC before applying the startup config.
+	uip_ethaddr.addr[0] = 0x06;
+	reg_read_m(RTL837X_REG_CHIP_UUID);
+	uip_ethaddr.addr[3] = sfr_data[0] ^ sfr_data[3];
+	uip_ethaddr.addr[4] = sfr_data[1] ^ sfr_data[3];
+	uip_ethaddr.addr[5] = sfr_data[2] ^ sfr_data[3];
+	reg_read_m(RTL837X_REG_CHIP_LOT_NO);
+	uip_ethaddr.addr[1] = sfr_data[0] ^ sfr_data[2];
+	uip_ethaddr.addr[2] = sfr_data[1] ^ sfr_data[3];
 	print_string("Setting MAC to: ");
 	print_byte(uip_ethaddr.addr[0]); write_char(':'); print_byte(uip_ethaddr.addr[1]); write_char(':');
 	print_byte(uip_ethaddr.addr[2]); write_char(':'); print_byte(uip_ethaddr.addr[3]); write_char(':');
@@ -1849,23 +1744,6 @@ void main(void)
 	ntp_init();
 	wol_init();
 
-#ifdef DEBUG
-	// This register seems to work on the RTL8373 only if also the SDS
-	// Is correctly configured. Therefore, we can test it, here...
-	// Reset seconds counter
-	print_string("\nTIMER-TEST: \n");
-	REG_SET(RTL837X_REG_SEC_COUNTER, 0x0);
-	delay(100);
-	print_reg(RTL837X_REG_SEC_COUNTER); write_char(' ');
-	REG_SET(RTL837X_REG_SEC_COUNTER, 0x1);
-	delay(100);
-	print_reg(RTL837X_REG_SEC_COUNTER);
-	REG_SET(RTL837X_REG_SEC_COUNTER, 0x2); write_char(' ');
-	delay(100);
-	print_reg(RTL837X_REG_SEC_COUNTER);
-	REG_SET(RTL837X_REG_SEC_COUNTER, 0x3); write_char(' ');
-	print_reg(RTL837X_REG_SEC_COUNTER);
-#endif
 	stp_enabled = 0;
 	stp_defaults();		/* 802.1D/w default config before any "stp ..." replay */
 	lacpEnabled = 0;
@@ -1901,12 +1779,16 @@ void main(void)
 
 	early_boot_handle_button();
 
-	leds_control_init();
-#ifdef POE_RTL8238B
-	poe_startup_ports = UINT8_MAX;
+	port_leds_init();
+#ifdef POE_ENABLED
+	poe_enabled_ports = UINT8_MAX;
+#ifdef POE_IP808AR
+	for (uint8_t i = 0; i < POE_PORT_COUNT; i++)
+		poe_priority[i] = POE_LOW;
+#endif
 #endif
 	execute_config();
-#ifdef POE_RTL8238B
+#ifdef POE_ENABLED
 	poe_bringup();
 #endif
 	if (ntp_state.enabled && !ntp_state.conn)

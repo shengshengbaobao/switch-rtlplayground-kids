@@ -13,12 +13,11 @@ void itoa_html(uint8_t v);
 
 void str_code_to_html(__code const char *s);
 void bool_to_json(char c);
-void json_add_array_string_item(__code const char *item);
-void json_add_array_uint_item(uint8_t x);
 void char_to_html(char c);
 
 void itoa16_html(uint16_t v);
 
+void table_unavailable(void) __banked;
 bool send_counters(uint8_t phys_port);
 void send_ports(void);
 void send_traffic(bool include_errors);
@@ -37,7 +36,7 @@ void l2_delete(uint16_t idx);
 void send_mirror(void);
 void send_isolation(void);
 void send_config(void) __banked;
-#ifdef POE_RTL8238B
+#ifdef POE_ENABLED
 void send_poe(void) __banked;
 #endif
 void send_cmd_log(void) __banked;
