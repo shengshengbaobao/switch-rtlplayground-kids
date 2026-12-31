@@ -82,14 +82,15 @@ body::before{
   animation:sway 4.4s ease-in-out infinite;
 }
 .logo{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:4px}
-.logo svg{stroke:var(--c1);filter:drop-shadow(0 3px 6px rgba(233,169,127,.4))}
+.logo svg{flex:none;stroke:var(--c1);filter:drop-shadow(0 3px 6px rgba(233,169,127,.4))}
 h1{
   font-family:var(--fh);font-size:20px;font-weight:800;letter-spacing:.4px;text-align:center;
+  overflow-wrap:anywhere;text-wrap:balance;
   background:linear-gradient(92deg,#e9a97f,#b4a7cf 55%,#9dbcaa);
   -webkit-background-clip:text;background-clip:text;color:transparent;
   margin-top:2px;
 }
-p.sub{color:var(--fg2);font-size:12.5px;margin:6px 0 22px;text-align:center;font-family:var(--fb)}
+p.sub{color:var(--fg2);font-size:12.5px;margin:6px 0 22px;text-align:center;font-family:var(--fb);text-wrap:balance}
 label{display:block;font-size:12.5px;color:var(--fg2);margin-bottom:7px;font-weight:600}
 input[type=password]{
   width:100%;padding:11px 14px;font-size:15px;color:var(--fg);
