@@ -5,279 +5,175 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>童话小交换机</title>
 <style>
-/* ============ 星灯童话馆 · 登录页 v12 ============ */
-:root{
-  --spring:cubic-bezier(.34,1.56,.64,1);
-  --spring-soft:cubic-bezier(.22,1,.36,1);
-  --fh:ui-rounded,"SF Pro Rounded","PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+.password-field{position:relative}
+#pwd{width:100%;padding:11px 4.8em 11px 14px;font-size:15px;color:var(--fg);background:var(--panel2);border:2px solid var(--c1);border-radius:999px;outline:none;font-family:var(--fb);transition:box-shadow .15s ease,border-color .15s ease}
+#pwd:focus{border-color:var(--c4);box-shadow:0 0 0 5px rgba(233,169,127,.18)}
+#pwd-toggle{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);width:auto!important;margin:0!important;padding:5px 10px!important;font:600 12px var(--fb)!important;letter-spacing:0!important;border-radius:999px!important;background:transparent!important;box-shadow:none!important;color:var(--ac)!important;min-height:0!important;line-height:1.2!important}
+#pwd-toggle:hover{filter:none!important;transform:translateY(-50%)!important;text-decoration:underline}
+:root{--glow1:rgba(255,247,235,.95);--glow2:rgba(238,224,232,.75);--glow3:rgba(222,236,226,.72);--glow4:linear-gradient(158deg,#fbf5e8 0%,#f7eee2 40%,#f3ece6 68%,#f0efe4 100%);
+  --bg:#f6f0e4;--panel:#fffcf5;--panel2:#f8f0e2;--bd:#e7dbc6;--fg:#4b4642;--fg2:#8b8279;
+  --ac:#e09a6c;--acfg:#ffffff;--bad:#c9806f;
+  --c1:#e9a97f;--c2:#9dbcaa;--c3:#b4a7cf;--c4:#e2a862;--c5:#a7b6c2;
+  --fh:ui-rounded,"HarmonyOS Sans SC","MiSans","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
   --fb:system-ui,"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Microsoft YaHei",sans-serif;
-  --fhk:var(--fh);
-  --bg:#f6f0e4;
-  --card:#fffbf4;--card-bd:#f2c3a1;
-  --fg:#4a4038;--fg2:#7b6e62;--fg3:#9c8f80;
-  --ac:#e9a97f;--ac2:#b4a7cf;--sg:#93b4a0;
-  --ctl-bd:#e3d2ba;--in:#fffdf8;
-  --bad:#d98c8c;
-  --ring:rgba(233,169,127,.30);
-  --shadow:0 0 0 4px rgba(233,169,127,.14), 0 24px 48px -24px rgba(150,90,50,.45);
-  color-scheme:light;
 }
-:root[data-theme="night"]{
-  --fhk:"YouYuan","幼圆","Yuanti SC","PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
-  color-scheme:dark;
-  --bg:#1a1429;
-  --card:#261d3f;--card-bd:#ff9a56;
-  --fg:#fff4e4;--fg2:#cfc0ef;--fg3:#a493cc;
-  --ac:#ff9a56;--ac2:#ff8fc7;--sg:#5fe0b0;
-  --ctl-bd:#5b4890;--in:#fff7ea;
-  --bad:#ff8fa3;
-  --ring:rgba(255,216,107,.30);
-  --shadow:0 0 0 5px rgba(255,154,86,.13), 0 0 26px rgba(255,154,86,.32), 0 30px 56px -26px rgba(0,0,0,.8);
+:root[data-theme="dark"],:root[data-theme="sel-dark"],:root[data-theme="starlight"],:root[data-theme="night"]{--glow1:rgba(232,138,74,.22);--glow2:rgba(139,124,184,.28);--glow3:rgba(242,201,138,.12);--glow4:linear-gradient(158deg,#1f1934 0%,#181326 44%,#1b1630 72%,#221b3a 100%);
+  --bg:#221b38;--panel:#2c2448;--panel2:#372d56;--bd:#4e4273;--fg:#f4eee2;--fg2:#bcb3c8;
+  --ac:#eec183;--acfg:#2f2412;--bad:#ef9a8c;
+}
+:root[data-theme="sel-light"],:root[data-theme="forest"]{
+  --bg:#edf3e9;--panel:#fbfdf7;--panel2:#e8f0e4;--bd:#d2ddd0;--fg:#414a41;--fg2:#7d8a7c;
+  --ac:#82a888;--acfg:#ffffff;--bad:#c98577;
 }
 *{box-sizing:border-box;margin:0}
-html{height:100%}
 body{
-  font:15px/1.6 var(--fb);color:var(--fg);
-  min-height:100vh;display:flex;align-items:center;justify-content:center;
-  padding:34px 20px;position:relative;overflow:hidden;
+  font:15px/1.6 var(--fb);
+  color:var(--fg);min-height:100vh;display:flex;align-items:center;justify-content:center;
+  padding:24px;position:relative;overflow:hidden;
   background-color:var(--bg);
   background-image:
-    radial-gradient(760px 520px at 10% -10%, rgba(255,232,208,.95) 0%, rgba(255,232,208,0) 64%),
-    radial-gradient(620px 440px at 94% -4%, rgba(206,226,208,.72) 0%, rgba(206,226,208,0) 64%),
-    radial-gradient(620px 440px at 90% 108%, rgba(233,222,244,.72) 0%, rgba(233,222,244,0) 66%),
-    radial-gradient(560px 400px at 4% 104%, rgba(250,226,201,.72) 0%, rgba(250,226,201,0) 66%),
-    repeating-linear-gradient(0deg, rgba(120,90,50,.022) 0 1px, transparent 1px 4px),
-    linear-gradient(166deg,#fbf6ea 0%,#f6efe2 46%,#f3ebdf 100%);
+    radial-gradient(560px 300px at 10% -6%, var(--glow1), transparent 62%),
+    radial-gradient(460px 260px at 92% 4%, var(--glow2), transparent 60%),
+    radial-gradient(420px 280px at 84% 98%, var(--glow3), transparent 62%),
+    var(--glow4);
   background-attachment:fixed;
-  -webkit-font-smoothing:antialiased;
 }
-:root[data-theme="night"] body{
-  background-color:#1a1429;
-  background-image:
-    radial-gradient(760px 520px at 10% -10%, rgba(255,154,86,.22) 0%, rgba(255,154,86,0) 64%),
-    radial-gradient(680px 480px at 94% -4%, rgba(179,155,255,.26) 0%, rgba(179,155,255,0) 64%),
-    radial-gradient(560px 400px at 88% 108%, rgba(255,143,199,.16) 0%, rgba(255,143,199,0) 66%),
-    radial-gradient(520px 380px at 4% 104%, rgba(95,224,176,.13) 0%, rgba(95,224,176,0) 66%),
-    linear-gradient(165deg,#221939 0%,#171126 52%,#1f1734 100%);
-}
-
-/* 夜里飘的糖雪 / 星点 */
+/* 会呼吸的小星星 */
 body::before{
   content:"";position:absolute;inset:0;pointer-events:none;
   background-image:
-    radial-gradient(2px 2px at 12% 22%, rgba(255,216,107,.9), transparent),
-    radial-gradient(1.6px 1.6px at 72% 16%, rgba(255,143,199,.85), transparent),
-    radial-gradient(1.8px 1.8px at 38% 76%, rgba(111,230,184,.8), transparent),
-    radial-gradient(1.6px 1.6px at 86% 62%, rgba(255,154,86,.9), transparent),
-    radial-gradient(1.4px 1.4px at 54% 38%, rgba(255,255,255,.75), transparent),
-    radial-gradient(1.8px 1.8px at 22% 88%, rgba(255,216,107,.7), transparent),
-    radial-gradient(1.4px 1.4px at 64% 88%, rgba(255,143,199,.7), transparent),
-    radial-gradient(1.4px 1.4px at 92% 30%, rgba(111,230,184,.7), transparent);
-  opacity:.8;
-  animation:tw 5.4s ease-in-out infinite alternate;
+    radial-gradient(2px 2px at 16% 24%, rgba(255,255,255,.95), transparent),
+    radial-gradient(1.8px 1.8px at 72% 18%, rgba(255,246,225,.9), transparent),
+    radial-gradient(1.6px 1.6px at 38% 76%, rgba(255,255,255,.85), transparent),
+    radial-gradient(1.8px 1.8px at 86% 62%, rgba(236,226,255,.85), transparent),
+    radial-gradient(1.5px 1.5px at 56% 40%, rgba(255,255,255,.8), transparent);
+  animation:tw 4.2s ease-in-out infinite alternate;
 }
-:root:not([data-theme="night"]) body::before{opacity:.4}
-@keyframes tw{from{opacity:.32}to{opacity:.95}}
-@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(3deg)}}
-@keyframes sway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(7deg)}}
-@keyframes drift{0%,100%{transform:translate(0,0) rotate(-3deg)}50%{transform:translate(10px,-6px) rotate(4deg)}}
-@keyframes cardIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes tw{from{opacity:.35}to{opacity:.95}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes drift{0%{transform:translateX(0)}100%{transform:translateX(14px)}}
 
-/* 燕麦主题底部的小森林（北欧剪影） */
-.forest-strip{
-  position:absolute;left:0;right:0;bottom:0;height:74px;pointer-events:none;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='224' height='74' viewBox='0 0 224 74'%3E%3Cg fill='none' stroke='%237e9f89' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' opacity='.38'%3E%3Cpath d='M28 70V24m0 0-15 24h30zM28 38l-13 20h26zM28 52l-11 16h22z'/%3E%3Cpath d='M76 70V14m0 0-17 26h34zM76 30l-14 22h28zM76 46l-12 18h24z'/%3E%3Cpath d='M126 70V32m0 0-12 20h24zM126 46l-10 16h20z'/%3E%3Cpath d='M160 70V54m-9-2a9 7 0 0 1 18 0z'/%3E%3Cpath d='M190 70V38m0 0-10 18h20zM190 52l-8 14h16z'/%3E%3C/g%3E%3C/svg%3E") left bottom/224px 74px repeat-x;
-  z-index:0;
-}
-:root[data-theme="night"] .forest-strip{display:none}
+/* 四周飘着的小角色 */
+.deco{position:absolute;font-size:22px;line-height:1;pointer-events:none;opacity:.9;
+      filter:drop-shadow(0 4px 8px rgba(146,116,84,.18))}
+.d1{left:7%;top:16%;animation:bob 3.4s ease-in-out infinite}
+.d2{right:9%;top:24%;animation:sway 3.8s ease-in-out infinite;font-size:26px}
+.d3{left:13%;bottom:20%;animation:bob 4.2s ease-in-out infinite;font-size:20px}
+.d4{right:14%;bottom:16%;animation:sway 4.6s ease-in-out infinite}
+.d5{left:46%;top:9%;animation:drift 5.5s ease-in-out infinite alternate;font-size:18px}
+.d6{right:26%;bottom:8%;animation:bob 5s ease-in-out infinite;font-size:18px}
 
-/* 万圣 × 圣诞小彩旗（只在夜间出现） */
-.garland{
-  position:fixed;top:16px;left:50%;transform:translateX(-50%);
-  display:none;align-items:flex-end;gap:14px;z-index:2;pointer-events:none;
-  font-size:22px;line-height:1;
-  filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));
-}
-:root[data-theme="night"] .garland{display:flex}
-.garland span{display:inline-block;animation:bob 2.8s ease-in-out infinite}
-.garland span:nth-child(2n){animation:sway 3.2s ease-in-out infinite}
-.garland span:nth-child(3n){animation-delay:.5s}
-.garland span:nth-child(4n){animation-delay:.9s}
-
-/* 四周飘动的小角色 */
-.deco{
-  position:absolute;font-size:24px;line-height:1;pointer-events:none;user-select:none;
-  opacity:.94;filter:drop-shadow(0 6px 10px rgba(146,116,84,.22));z-index:1;
-}
-.deco.oat{display:none}
-:root:not([data-theme="night"]) .deco.oat{display:inline-block}
-:root:not([data-theme="night"]) .deco.x{display:none}
-.d1{left:8%;top:16%;animation:bob 3.9s ease-in-out infinite}
-.d2{right:9%;top:20%;animation:sway 4.3s ease-in-out infinite;font-size:28px}
-.d3{left:13%;bottom:19%;animation:bob 4.7s ease-in-out infinite;font-size:22px}
-.d4{right:14%;bottom:17%;animation:sway 5.1s ease-in-out infinite;font-size:22px}
-.d5{left:44%;top:7%;animation:drift 6.2s ease-in-out infinite;font-size:20px}
-.d6{right:26%;bottom:6%;animation:bob 5.5s ease-in-out infinite;font-size:20px}
-.d7{left:24%;top:10%;animation:drift 5.8s ease-in-out infinite;font-size:18px;opacity:.8}
-.d8{right:4%;bottom:38%;animation:bob 4.4s ease-in-out infinite;font-size:18px;opacity:.8}
-
-/* 卡片：绘本封面般的纸卡 */
 .card{
-  position:relative;z-index:1;
-  width:min(378px,100%);
-  padding:48px 34px 30px;
-  border-radius:24px;
-  background:var(--card);
-  border:2px solid var(--card-bd);
-  box-shadow:var(--shadow);
-  animation:cardIn .6s var(--spring);
+  position:relative;background:var(--panel);border-radius:26px;
+  padding:44px 34px 34px;width:min(380px,100%);
+  border:2.5px solid var(--c4);
+  box-shadow:0 14px 38px rgba(146,116,84,.20), 0 0 0 6px rgba(233,169,127,.10);
 }
-/* 日间：城堡蹲在卡顶，蘑菇躲在右上角 */
+/* 卡片顶上趴一只小城堡 */
 .card::before{
-  content:"🏰";position:absolute;top:-29px;left:50%;transform:translateX(-50%);
-  font-size:40px;line-height:1;
-  filter:drop-shadow(0 8px 12px rgba(146,116,84,.28));
+  content:"🏰";position:absolute;top:-26px;left:50%;transform:translateX(-50%);
+  font-size:36px;line-height:1;
+  filter:drop-shadow(0 6px 10px rgba(146,116,84,.22));
 }
+/* 卡片右上角的小蘑菇 */
 .card::after{
-  content:"🍄";position:absolute;top:-9px;right:18px;font-size:21px;line-height:1;
-  animation:sway 4.6s ease-in-out infinite;
+  content:"🍄";position:absolute;top:-10px;right:16px;font-size:20px;line-height:1;
+  animation:sway 4.4s ease-in-out infinite;
 }
-/* 夜间：圣诞树 + 糖果贴纸 + 波点卡面 */
-:root[data-theme="night"] .card{
-  border-radius:30px;
-  background:
-    radial-gradient(rgba(255,255,255,.035) 1.5px, transparent 1.8px) 0 0/16px 16px,
-    linear-gradient(180deg,#2d2352 0%,#241b3d 100%);
-  border:2.5px solid var(--card-bd);
-}
-:root[data-theme="night"] .card::before{
-  content:"🎄";font-size:46px;top:-36px;
-  filter:drop-shadow(0 0 12px rgba(255,154,86,.55)) drop-shadow(0 6px 10px rgba(0,0,0,.4));
-}
-:root[data-theme="night"] .card::after{
-  content:"🍬";font-size:23px;top:-12px;right:16px;
-  filter:drop-shadow(0 2px 0 rgba(0,0,0,.35));
-}
-
-.logo{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:2px}
-.logo svg{
-  flex:none;width:34px;height:34px;
-  stroke:var(--c1,#e9a97f);
-  filter:drop-shadow(0 4px 8px rgba(233,169,127,.4));
-}
-:root[data-theme="night"] .logo svg{stroke:#ffd86b;filter:drop-shadow(0 0 8px rgba(255,216,107,.45))}
+.logo{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:4px}
+.logo svg{flex:none;stroke:var(--c1);filter:drop-shadow(0 3px 6px rgba(233,169,127,.4))}
 h1{
-  font-family:var(--fhk);font-size:21px;font-weight:800;letter-spacing:.5px;text-align:center;
+  font-family:var(--fh);font-size:20px;font-weight:800;letter-spacing:.4px;text-align:center;
   overflow-wrap:anywhere;text-wrap:balance;
-  background:linear-gradient(96deg,#d07e53,#b08ecb 55%,#6f9b85);
+  background:linear-gradient(92deg,#e9a97f,#b4a7cf 55%,#9dbcaa);
   -webkit-background-clip:text;background-clip:text;color:transparent;
   margin-top:2px;
 }
-:root[data-theme="night"] h1{
-  font-family:var(--fhk);font-size:22px;font-weight:900;letter-spacing:1px;
-  background-image:linear-gradient(96deg,#ffd86b,#ff9a56 36%,#ff8fc7 68%,#8fe8c2);
-}
 p.sub{color:var(--fg2);font-size:12.5px;margin:6px 0 22px;text-align:center;font-family:var(--fb);text-wrap:balance}
-:root[data-theme="night"] p.sub{font-family:var(--fhk);font-weight:700;letter-spacing:.6px;color:#d9c9f5}
-label{display:block;font-size:12.5px;color:var(--fg2);margin-bottom:7px;font-weight:700}
-:root[data-theme="night"] label{font-family:var(--fhk);font-weight:800;letter-spacing:.6px;color:#ffe3b8}
-.password-field{position:relative}
-#pwd{
-  width:100%;padding:12px 5em 12px 16px;font-size:15px;color:#4a4038;
-  background:var(--in);
-  border:2px solid #f0c6a4;border-radius:999px;outline:none;
-  font-family:var(--fb);
-  box-shadow:inset 0 2px 4px rgba(180,130,90,.08);
-  transition:border-color .18s ease, box-shadow .28s var(--spring-soft), background .18s ease;
+label{display:block;font-size:12.5px;color:var(--fg2);margin-bottom:7px;font-weight:600}
+input[type=password]{
+  width:100%;padding:11px 14px;font-size:15px;color:var(--fg);
+  background:var(--panel2);border:2px solid var(--c1);border-radius:999px;outline:none;
+  font-family:var(--fb);transition:box-shadow .15s ease,border-color .15s ease;
 }
-#pwd:hover{border-color:#e6b28c}
-#pwd:focus{
-  border-color:#e9a97f;background:#fffdf8;
-  box-shadow:0 0 0 5px var(--ring);
+input[type=password]:focus{
+  border-color:var(--c4);box-shadow:0 0 0 5px rgba(233,169,127,.18);
 }
-:root[data-theme="night"] #pwd{
-  background:var(--in);color:#3c2a5a;
-  border:2.5px solid #ffc08a;
-  box-shadow:inset 0 2px 5px rgba(120,60,20,.12);
-  font-weight:700;
-}
-:root[data-theme="night"] #pwd:focus{
-  border-color:#ffd86b;
-  box-shadow:0 0 0 5px var(--ring), 0 0 16px rgba(255,216,107,.35);
-}
-#pwd-toggle{
-  position:absolute;inset-inline-end:7px;top:50%;transform:translateY(-50%);
-  width:auto;height:auto;margin:0;padding:5px 11px;
-  font:700 12px var(--fb);letter-spacing:0;
-  border:0;border-radius:999px;background:transparent;box-shadow:none;
-  color:#c1724a;cursor:pointer;min-height:0;line-height:1.2;
-  transition:background .18s ease, transform .28s var(--spring);
-}
-#pwd-toggle:hover{background:rgba(233,169,127,.16);text-decoration:none}
-#pwd-toggle:active{transform:translateY(-50%) scale(.93)}
-:root[data-theme="night"] #pwd-toggle{color:#c0563f;font-weight:800}
-:root[data-theme="night"] #pwd-toggle:hover{background:rgba(255,154,86,.18)}
-
-button[type=submit]{
-  width:100%;margin-top:22px;padding:13px;font-size:15px;font-weight:800;
-  font-family:var(--fhk);letter-spacing:.8px;
+button{
+  width:100%;margin-top:20px;padding:12px;font-size:15px;font-weight:800;
+  font-family:var(--fh);letter-spacing:.6px;
   color:#fff;border:0;border-radius:999px;cursor:pointer;
-  background:linear-gradient(115deg,#eaa47a 0%,#dfa48f 45%,#b4a4cf 100%);
-  box-shadow:0 12px 24px -12px rgba(180,140,160,.9), inset 0 1px 0 rgba(255,255,255,.45);
-  text-shadow:0 1px 1px rgba(120,70,50,.25);
-  transition:transform .32s var(--spring), filter .18s ease, box-shadow .22s ease;
+  background:linear-gradient(120deg,#e9a97f,#b4a7cf);
+  box-shadow:0 8px 20px rgba(180,167,207,.36);
+  transition:transform .12s ease,filter .12s ease;
 }
-@media (hover:hover){
-  button[type=submit]:hover{filter:brightness(1.05);transform:translateY(-1px)}
-}
-button[type=submit]:active{transform:scale(.965);transition-duration:.07s}
-:root[data-theme="night"] button[type=submit]{
-  font-weight:900;font-size:16px;letter-spacing:2.4px;
-  background:linear-gradient(115deg,#ffb056 0%,#ff7fa8 55%,#b59bff 100%);
-  border:2.5px solid #ffeee0;
-  box-shadow:0 5px 0 #7d3f8c, 0 16px 26px -10px rgba(255,130,150,.55), inset 0 1px 0 rgba(255,255,255,.45);
-  text-shadow:0 1px 0 rgba(110,40,95,.45);
-}
-@media (hover:hover){
-  :root[data-theme="night"] button[type=submit]:hover{filter:brightness(1.06);transform:translateY(-1px)}
-}
-:root[data-theme="night"] button[type=submit]:active{
-  transform:translateY(3px);box-shadow:0 2px 0 #7d3f8c;transition-duration:.07s;
-}
-button[type=submit]:focus-visible,#pwd-toggle:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
-#err{color:var(--bad);font-size:12.5px;min-height:20px;margin-top:14px;text-align:center;font-weight:700}
+button:hover{filter:brightness(1.06);transform:translateY(-1px)}
+button:active{transform:translateY(1px)}
+#err{color:var(--bad);font-size:12.5px;min-height:20px;margin-top:14px;text-align:center}
 #err:not(:empty)::before{content:"🎈 "}
 .tip{
-  margin-top:14px;text-align:center;font-size:11.5px;color:var(--fg2);
-  font-family:var(--fb);letter-spacing:.2px;
+  margin-top:16px;text-align:center;font-size:11.5px;color:var(--fg2);
+  font-family:var(--fb);
 }
-:root[data-theme="night"] .tip{font-family:var(--fhk);font-weight:700;letter-spacing:.5px;color:#cdbbe9}
-*::selection{background:rgba(233,169,127,.32)}
-:root[data-theme="night"] *::selection{background:rgba(255,154,86,.35)}
-
 @media (max-width:420px){
-  .card{padding:44px 22px 26px;border-radius:22px}
-  :root[data-theme="night"] .card{border-radius:26px}
+  .card{padding:40px 22px 28px;border-radius:22px}
   .deco{font-size:17px}
   .d1,.d3{left:3%}
   .d2,.d4{right:3%}
-  .d7,.d8{display:none}
-  .garland{font-size:17px;gap:9px;top:12px}
 }
-@media (prefers-reduced-motion: reduce){
-  body::before,.deco,.card,.garland span,.card::after{animation:none !important}
-  *{transition-duration:.001ms !important}
+
+
+/* ===== v8 login · 星夜南瓜暗色 ===== */
+:root[data-theme="night"]{
+  --bg:#1a1625 !important; --panel:#231d33 !important; --panel2:#2a2340 !important;
+  --bd:#3a3350 !important; --fg:#f0e8d9 !important; --fg2:#a89fc2 !important;
+  --ac:#e88a4a !important; --acfg:#ffffff !important; --bad:#e8686a !important;
+  color-scheme:dark;
 }
-@media (prefers-reduced-transparency: reduce){
-  .card{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-theme="night"] body{
+  background-color:#1a1625 !important;
+  background-image:
+    radial-gradient(700px 360px at 12% -10%, rgba(232,138,74,.16), transparent 62%),
+    radial-gradient(520px 280px at 88% 4%, rgba(139,124,184,.18), transparent 62%),
+    radial-gradient(1.8px 1.8px at 31% 58%, #f2c98a, transparent),
+    radial-gradient(2px 2px at 71% 22%, #fff, transparent),
+    radial-gradient(1.6px 1.6px at 46% 82%, #cdbff0, transparent),
+    linear-gradient(168deg,#1d1830 0%,#171326 52%,#1f1935 100%) !important;
 }
+:root[data-theme="night"] .card{
+  background:var(--panel) !important;
+  border-color:var(--bd) !important;
+  box-shadow:0 0 0 1px rgba(255,255,255,.04), 0 14px 44px rgba(0,0,0,.55) !important;
+}
+:root[data-theme="night"] .card::before{content:"\1F383" !important}
+:root[data-theme="night"] input{
+  background:var(--panel2) !important; color:var(--fg) !important;
+  border-color:var(--bd) !important;
+}
+:root[data-theme="night"] input:focus{
+  border-color:var(--ac) !important;
+  box-shadow:0 0 0 3px rgba(232,138,74,.22) !important;
+}
+:root[data-theme="night"] button{
+  background:linear-gradient(135deg,#e88a4a,#8b7cb8) !important;
+  color:#fff !important;
+  box-shadow:0 8px 22px rgba(232,138,74,.32) !important;
+}
+:root[data-theme="night"] :is(h1,h2,label,p,.p,.sub,.title,#hostname,#hname){
+  color:var(--fg) !important;
+}
+:root[data-theme="night"] p.sub,
+:root[data-theme="night"] .sub,
+:root[data-theme="night"] label{color:var(--fg2) !important}
+
 </style>
 <script>
 var selectedTheme;
 try { selectedTheme = localStorage.getItem("theme"); } catch (e) {}
-if (selectedTheme === "dark" || selectedTheme === "night" || selectedTheme === "starlight" || selectedTheme === "sel-dark") selectedTheme = "night";
-if (selectedTheme === "light" || selectedTheme === "oat" || selectedTheme === "pine" || selectedTheme === "forest" || selectedTheme === "candy" || selectedTheme === "sel-light") selectedTheme = "oat";
-if (selectedTheme !== "oat" && selectedTheme !== "night") selectedTheme = "auto";
+if (selectedTheme === "sel-dark") selectedTheme = "dark";
+if (selectedTheme === "sel-light") selectedTheme = "light";
+if (selectedTheme !== "dark" && selectedTheme !== "light" && selectedTheme !== "night" && selectedTheme !== "oat") selectedTheme = "auto";
 var systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
 function applyTheme() {
   document.documentElement.dataset.theme = selectedTheme === "auto"
@@ -288,34 +184,17 @@ applyTheme();
 </script>
 </head>
 <body>
-<div class="forest-strip" aria-hidden="true"></div>
-<div class="garland" aria-hidden="true">
-  <span>🎃</span><span>🎄</span><span>👻</span><span>🎅</span><span>🍬</span><span>🦌</span><span>⛄</span><span>🎁</span>
-</div>
-
-<!-- 燕麦童话：林间小物 -->
-<span class="deco oat d1" aria-hidden="true">🍄</span>
-<span class="deco oat d2" aria-hidden="true">🌲</span>
-<span class="deco oat d3" aria-hidden="true">🦌</span>
-<span class="deco oat d4" aria-hidden="true">🍂</span>
-<span class="deco oat d5" aria-hidden="true">🌰</span>
-<span class="deco oat d6" aria-hidden="true">🐿️</span>
-<span class="deco oat d7" aria-hidden="true">🫐</span>
-<span class="deco oat d8" aria-hidden="true">🌿</span>
-<!-- 万圣 × 圣诞：幼儿园贴纸 -->
-<span class="deco x d1" aria-hidden="true">🎃</span>
-<span class="deco x d2" aria-hidden="true">👻</span>
-<span class="deco x d3" aria-hidden="true">🎁</span>
-<span class="deco x d4" aria-hidden="true">🦌</span>
-<span class="deco x d5" aria-hidden="true">🎄</span>
-<span class="deco x d6" aria-hidden="true">⛄</span>
-<span class="deco x d7" aria-hidden="true">🍭</span>
-<span class="deco x d8" aria-hidden="true">🦇</span>
+<span class="deco d1">🍄</span>
+<span class="deco d2">🎃</span>
+<span class="deco d3">🌿</span>
+<span class="deco d4">👻</span>
+<span class="deco d5">☁️</span>
+<span class="deco d6">🦌</span>
 
 <div class="card">
   <div class="logo">
-    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <rect x="2" y="7" width="20" height="10" rx="3.2"/>
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--c1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2" y="7" width="20" height="10" rx="3"/>
       <path d="M6 11v2M10 11v2M14 11v2M18 11v2"/>
     </svg>
     <h1 id="hn">童话小交换机</h1>
@@ -331,7 +210,7 @@ applyTheme();
     <button type="submit" id="lb">登录</button>
     <div id="err"></div>
   </form>
-  <div class="tip" id="tip">🍄 林子里的小屋，灯一直亮着</div>
+  <div class="tip" id="tip">🍬 今天也来小屋里坐坐吧</div>
 </div>
 <script>
 (function(){
@@ -340,12 +219,8 @@ applyTheme();
     zh:["童话小交换机","RTLPlayground 管理界面","密码","登录","密码不对，再试一次吧。","显示","隐藏","显示密码","隐藏密码"]
   };
   var T={
-    en:["🍄 A little house in the woods, always lit","🌿 Moss, acorns and warm oat light","🦌 Follow the deer home"],
-    zh:["🍄 林子里的小屋，灯一直亮着","🌿 苔藓、橡果和一屋子燕麦香","🦌 跟着麋鹿，就能回到家"]
-  };
-  var TN={
-    en:["🎃 Trick or treat… and Merry Christmas!","🎄 Pumpkins, snowmen and candy canes","👻 Kindergarten in the haunted gingerbread house"],
-    zh:["🎃 不给糖，就圣诞快乐！","🎄 南瓜灯、雪人和拐杖糖","👻 幼儿园的万圣圣诞糖果屋"]
+    en:["🍬 Come in and say hi","🌿 A little house full of stars","🎈 Every port has a story"],
+    zh:["🍬 今天也来小屋里坐坐吧","🌿 满屋子都是小星星","🎈 每个网口都住着一个故事"]
   };
   var l=null;
   try{l=localStorage.getItem("rtl_lang");}catch(e){}
@@ -371,9 +246,113 @@ applyTheme();
   }
   showPassword(false);
   toggle.addEventListener("click",function(){showPassword(password.type==="password");});
-  var pool=document.documentElement.dataset.theme==="night"?TN:T;
-  document.getElementById("tip").textContent=pool[l][Math.floor(Math.random()*pool[l].length)];
+  document.getElementById("tip").textContent=T[l][Math.floor(Math.random()*T[l].length)];
+})();
+</script>
+
+<style id="night-v9">
+html[data-theme="night"]{background:#1a1625 !important}
+html[data-theme="night"] body{
+  background-color:#1a1625 !important;
+  background-image:
+    radial-gradient(640px 350px at 12% -8%, rgba(232,138,74,.22), rgba(232,138,74,0) 64%),
+    radial-gradient(540px 310px at 90% 2%, rgba(139,124,184,.26), rgba(139,124,184,0) 62%),
+    radial-gradient(440px 270px at 84% 100%, rgba(242,201,138,.12), rgba(242,201,138,0) 64%),
+    linear-gradient(158deg,#1f1934 0%,#181326 44%,#1b1630 72%,#221b3a 100%) !important;
+  background-attachment:fixed !important;
+  color:#f0e8d9 !important;
+}
+html[data-theme="night"] body::before,html[data-theme="night"] body::after{
+  opacity:.5 !important; filter:hue-rotate(-28deg) saturate(.9) brightness(.9) !important;
+}
+html[data-theme="night"] .card{
+  background:#231d33 !important; border-color:#3a3350 !important;
+  box-shadow:0 0 0 1px rgba(255,255,255,.05),0 20px 56px rgba(0,0,0,.62) !important;
+}
+html[data-theme="night"] .card::before{content:"\1F383" !important}
+html[data-theme="night"] :is(h1,h2,p,label,span){color:#f0e8d9 !important}
+html[data-theme="night"] :is(p.sub,.p.sub,label,.small,small){color:#a89fc2 !important}
+html[data-theme="night"] input{
+  background:#2a2340 !important; color:#f0e8d9 !important;
+  border-color:#5a4a78 !important; box-shadow:none !important;
+}
+html[data-theme="night"] input:focus{
+  border-color:#e88a4a !important; box-shadow:0 0 0 3px rgba(232,138,74,.28) !important;
+}
+html[data-theme="night"] button{
+  background:linear-gradient(120deg,#e88a4a,#8b7cb8) !important; color:#fff !important;
+  box-shadow:0 12px 30px rgba(232,138,74,.38) !important;
+}
+</style>
+
+<style id="night-v10">
+/* ========== v10 夜间收尾 ========== */
+html[data-theme="night"] #fairyCard{
+  background:#231d33 !important; border-color:#e88a4a !important;
+  box-shadow:0 0 0 1px rgba(232,138,74,.35),0 22px 60px rgba(0,0,0,.65) !important;
+}
+html[data-theme="night"] #fairyTop{
+  background:linear-gradient(120deg,#e88a4a,#8b7cb8) !important;
+  border-bottom:0 !important;
+}
+html[data-theme="night"] #fairyTop :is(span,b,#fairyName){color:#fff !important;-webkit-text-fill-color:#fff !important;text-shadow:none !important}
+html[data-theme="night"] #fairyTop button{
+  background:rgba(255,255,255,.24) !important; color:#fff !important;
+  border:1px solid rgba(255,255,255,.42) !important; box-shadow:none !important;
+}
+html[data-theme="night"] #fairyTop button:hover{background:rgba(255,255,255,.42) !important}
+html[data-theme="night"] #fairyText,html[data-theme="night"] #fairyText *{
+  background:transparent !important; color:#f0e8d9 !important;
+  -webkit-text-fill-color:#f0e8d9 !important; text-shadow:none !important;
+  border-color:transparent !important;
+}
+html[data-theme="night"] #fairyText{scrollbar-color:#4a3f65 transparent !important}
+html[data-theme="night"] #fairyBubble{background:#2a2340 !important;border-color:#e88a4a !important}
+/* 徽章/标题文字硬化为纯色，去掉描边与渐变裁字残留 */
+html[data-theme="night"] :is(.badge,.tag,.pill,.chip,.em){
+  color:#f2c98a !important; -webkit-text-fill-color:#f2c98a !important;
+  text-shadow:none !important; -webkit-text-stroke:0 !important; background:#3a3350 !important;
+}
+html[data-theme="night"] :is(h1,h2,.card>h2,.card h2 span,#lagCard h2){
+  color:#f2c98a !important; -webkit-text-fill-color:#f2c98a !important;
+  text-shadow:none !important; -webkit-text-stroke:0 !important; background-image:none !important;
+}
+/* 登录页：彻底清掉浅色背景 */
+html[data-theme="night"], html[data-theme="night"] body{
+  background:#1a1625 none !important; background-image:none !important;
+}
+html[data-theme="night"] body{
+  background-image:
+    radial-gradient(640px 350px at 12% -8%, rgba(232,138,74,.22), rgba(232,138,74,0) 64%),
+    radial-gradient(540px 310px at 90% 2%, rgba(139,124,184,.26), rgba(139,124,184,0) 62%),
+    radial-gradient(440px 270px at 84% 100%, rgba(242,201,138,.12), rgba(242,201,138,0) 64%),
+    linear-gradient(158deg,#1f1934 0%,#181326 44%,#1b1630 72%,#221b3a 100%) !important;
+  background-attachment:fixed !important;
+}
+html[data-theme="night"] body::before,html[data-theme="night"] body::after{
+  background-image:none !important; opacity:0 !important;
+}
+</style>
+<script id="night-bg2">
+(function(){
+  function apply(){
+    try{
+      var d=document.documentElement;
+      if(d.getAttribute("data-theme")!=="night"){return;}
+      d.style.setProperty("background-color","#1a1625","important");
+      d.style.setProperty("background-image","none","important");
+      if(!document.body){return;}
+      var b=document.body.style;
+      b.setProperty("background-color","#1a1625","important");
+      b.setProperty("background-image","linear-gradient(162deg,#201a36 0%,#181326 52%,#211a3a 100%)","important");
+      b.setProperty("background-attachment","fixed","important");
+    }catch(e){}
+  }
+  apply();
+  document.addEventListener("DOMContentLoaded",apply);
+  window.addEventListener("load",apply);
 })();
 </script>
 </body>
 </html>
+
