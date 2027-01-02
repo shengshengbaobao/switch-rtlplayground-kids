@@ -55,13 +55,29 @@
 
 ---
 
+## 📦 预编译固件（单机型）
+
+本仓库只适配一台机器：**光年微 7018-2.5G**（`GUANGNIANWEI_7018_2_5G` / PCB `F7008_2_5GPOE_V1_2`，RTL8373N + RTL8224N，8×2.5G + 1×SFP+），其它机型请不要刷。
+
+`firmware/rtlplayground-20270102-r1-eeb9f1b-GUANGNIANWEI_7018_2_5G.bin`（524288 字节）
+
+- 对应源码：提交 `eeb9f1b`（v3.2，内置双主题「🌈 彩虹糖果屋 / 🌙 晚安星空屋」）
+- 固件版本：`20270102-r1-eeb9f1b`
+- sha256：`ab354b4fb05eb44efabb3e0e7fde3348eac67a608c3071bfd47651a047dc9868`（见 `firmware/sha256.txt`）
+- 刷法：见下方「💾 刷机」；刷机前请先备份原厂固件与配置
+- 实测：光口（端口 9）接华为 MA5671A 2.5G 猫棒正常识别，链路 2.5G 全双工；猫棒重启后约 1 分钟内自动恢复
+- 若刷完首页端口 9 显示「未连接 / 关」且 `information.json` 里 `sfp_slot_0` 为空：先给设备（连带猫棒）断电 10 秒再上电。这是猫棒侧 I2C 卡死或接触问题，不是固件缺陷
+- 主题实拍、设计说明与生成脚本见配套仓库 [switch-rtlplayground-kids-theme](https://github.com/shengshengbaobao/switch-rtlplayground-kids-theme)
+
+---
+
 ## 🚀 编译
 
 需要 **SDCC 4.6.0**，`make` 会自动下载源码并打补丁（首次约 25 MB，国内网络偏慢）。
 
 ```bash
-git clone https://github.com/shengshengbaobao/RTLPlayground.git
-cd RTLPlayground
+git clone https://github.com/shengshengbaobao/switch-rtlplayground-kids.git
+cd switch-rtlplayground-kids
 make CI=1 MACHINE=GUANGNIANWEI_7018_2_5G -j4
 ```
 
