@@ -1,57 +1,50 @@
 <div align="center">
 
-# 🌙 RTLPlayground · 7018-2.5G 定制版
+# 🌈 彩虹糖果屋 · 🌙 晚安星空屋
 
-**基于 [VIKINGYFY/RTLPlayground](https://github.com/VIKINGYFY/RTLPlayground) 的个人定制固件**
+**RTLPlayground · 7018-2.5G 单机型定制固件**
 
-为 *光年微 7018-2.5G*（`F7008-2.5GPOE V1.2`，RTL8373N + RTL8224N，8×2.5G + 1×SFP+）打造
+基于 [VIKINGYFY/RTLPlayground](https://github.com/VIKINGYFY/RTLPlayground)（上游 2026-12-29 快照 54cdde37f）打造，为 *光年微 7018-2.5G*（`GUANGNIANWEI_7018_2_5G` / PCB `F7008_2_5GPOE_V1_2`，RTL8373N + RTL8224N，8×2.5G + 1×SFP+）内置两套幼儿园童趣手绘主题
 
-[上游项目](https://github.com/VIKINGYFY/RTLPlayground) · [设备文档](https://github.com/RTLPlayground/firmware/blob/main/doc/devices/F7008-2.5GPOE-V1.2.md) · [硬件改动 PR #524](https://github.com/RTLPlayground/firmware/pull/524)
+[上游项目](https://github.com/VIKINGYFY/RTLPlayground) · [主题作品仓（实拍 / 设计说明 / 生成脚本）](https://github.com/shengshengbaobao/switch-rtlplayground-kids-theme) · [设备文档](https://github.com/RTLPlayground/firmware/blob/main/doc/devices/F7008-2.5GPOE-V1.2.md) · [硬件改动 PR #524](https://github.com/RTLPlayground/firmware/pull/524)
 
 </div>
 
 ---
 
-## ✨ 这个版本多了什么
+## ✨ 这个版本有什么
 
 | | 特性 | 说明 |
 |---|---|---|
-| 🎨 | **童话风界面** | 燕麦底色、圆角卡片、糖果按钮、手绘感分隔线，全站中文化 |
-| 🌗 | **主题上传** | 在网页里直接上传 CSS 换皮肤，**不用重新编译、不用刷机** |
-| 📖 | **故事小屋** | 右下角浮窗，每次刷新换一个小故事 |
-| 🔧 | **SFP 修复** | 光模块检测脚与指示灯修复**已合入上游**（PR #524） |
-| ⚡ | **性能改进** | 跟随上游：减少送往 CPU 的 LLDP 报文、收敛 CPU 端口 VLAN 成员 |
+| 🎨 | **双主题内置** | 亮色「🌈 彩虹糖果屋」/ 暗色「🌙 晚安星空屋」，可在「系统 → 显示 → 主题」切换或跟随系统深浅色（选择只保存在浏览器本地） |
+| 🖍️ | **全手绘界面** | 13 个侧边栏手绘 SVG 图标（两套主题各一套）、卡片花边贴纸章、会笑的小网口（未连接是睡脸、已连接是笑脸）、糖果 / 星空两套配色；不引用外部字体与图片，断网也能正常显示 |
+| 🧱 | **表格与控件修订** | 表格整行斑马纹 / 虚线、VLAN `- / U / T` 分色糖果胶囊、22px 手绘方糖复选框、风暴「数值 + 单位」连体胶囊、手绘下拉箭头、列宽收紧 |
+| 🔌 | **光口实测** | SFP 端口 9 接华为 MA5671A 2.5G 猫棒正常识别，链路 2.5G 全双工；猫棒重启约 1 分钟内自动恢复 |
+| 📦 | **单机型 + 预编译** | 只适配 `GUANGNIANWEI_7018_2_5G`；`firmware/` 自带可直接刷入的 `.bin` |
+| ⚡ | **上游能力** | 跟随 VIKINGYFY 上游：端口状态 / VLAN / LACP / 组播 / ACL / STP / 风暴控制 / SNMP / DHCP Snooping 等全部功能，界面支持 简体中文 / English 切换 |
 
 ## 📸 界面
 
-固件内置两套主题：**燕麦童话**（浅色）与**星夜南瓜**（深色）。全部颜色、图标、装饰都由 CSS 变量和 emoji 实现，不引用任何外部字体或图片，因此不额外占用 Flash，断网也能正常显示。
+固件内置两套主题：**🌈 彩虹糖果屋**（亮色，`oat`）与 **🌙 晚安星空屋**（暗色，`night`），另有「跟随系统」。
+切换入口在「系统 → 显示 → 主题」，选择存在浏览器 localStorage，换浏览器需重选。
 
-### 🌾 燕麦童话（浅色）
+### 🌈 彩虹糖果屋（亮色）
 
 <img src="doc/screenshots/login.png" width="760" />
 
 <img src="doc/screenshots/dashboard.png" width="860" />
 
-### 🎃 星夜南瓜（深色）
+<img src="doc/screenshots/ports.png" width="860" />
+
+### 🌙 晚安星空屋（暗色）
 
 <img src="doc/screenshots/login-night.png" width="760" />
 
 <img src="doc/screenshots/dashboard-night.png" width="860" />
 
-在「系统 → 显示 → 主题」里切换即可，**跟随系统**会跟着操作系统的深浅色自动变。
+<img src="doc/screenshots/ports-night.png" width="860" />
 
-| | 燕麦童话 `oat` | 星夜南瓜 `night` |
-|---|---|---|
-| 页面底色 | `#f6f0e4` | `#1a1625` |
-| 卡片 | `#fffbf3` | `#231d33` |
-| 主色 | `#e9a97f` 蜜桃南瓜橘 | `#e88a4a` 万圣南瓜橙 |
-| 主色2 | `#9dbcaa` 雾松灰绿 | `#8b7cb8` 幽灵雾紫 |
-| 辅色 | `#b4a7cf` 薰衣草 | `#f2c98a` 星光暖金 |
-| 正文 / 次级 | `#4a4540` / `#7d766e` | `#f0e8d9` / `#a89fc2` |
-
-字族统一走 `ui-rounded → HarmonyOS Sans SC → MiSans → PingFang SC → 系统圆体`，图标是 emoji 而不是图片，所以不额外占用 Flash。
-
-> 手机端（≤820px）会自动关掉大半径的柔光装饰层，避免渐变溢出视口；桌面端保留完整光晕。
+更多实拍（两套主题 × 6 个页签）、配色与图标设计说明、主题生成脚本都在配套仓库 [switch-rtlplayground-kids-theme](https://github.com/shengshengbaobao/switch-rtlplayground-kids-theme)。本仓的 `html/index.html`、`html/login.html` 就是主题生成后的成品（内联样式 + SVG，编译时打进固件）；想改配色 / 图标，建议到主题仓改 `src/gen.js`、`src/icons.js` 后重新生成再覆盖过来。
 
 ---
 
@@ -67,13 +60,12 @@
 - 刷法：见下方「💾 刷机」；刷机前请先备份原厂固件与配置
 - 实测：光口（端口 9）接华为 MA5671A 2.5G 猫棒正常识别，链路 2.5G 全双工；猫棒重启后约 1 分钟内自动恢复
 - 若刷完首页端口 9 显示「未连接 / 关」且 `information.json` 里 `sfp_slot_0` 为空：先给设备（连带猫棒）断电 10 秒再上电。这是猫棒侧 I2C 卡死或接触问题，不是固件缺陷
-- 主题实拍、设计说明与生成脚本见配套仓库 [switch-rtlplayground-kids-theme](https://github.com/shengshengbaobao/switch-rtlplayground-kids-theme)
 
 ---
 
 ## 🚀 编译
 
-需要 **SDCC 4.6.0**，`make` 会自动下载源码并打补丁（首次约 25 MB，国内网络偏慢）。
+需要 **SDCC 4.6.0**，`make` 会自动下载源码并打补丁（首次约 25 MB，国内网络偏慢）。主题页面已在 `html/index.html`、`html/login.html` 里，直接编译即可。
 
 ```bash
 git clone https://github.com/shengshengbaobao/switch-rtlplayground-kids.git
@@ -89,53 +81,31 @@ make CI=1 MACHINE=GUANGNIANWEI_7018_2_5G -j4
 
 1. 浏览器打开交换机后台，登录（默认密码 `1234`）
 2. 「系统 → 固件」选择 `rtlplayground-*.bin` 上传
-3. 出现 `OK: checksum verified, rebooting` 后**等待约 40 秒**，期间切勿断电
+3. 出现 `OK: checksum verified, rebooting` 后**等待约 1 分钟**（实测约 60–70 秒恢复访问），期间切勿断电
 
 命令行方式：
 
 ```bash
 curl -c ck -d 'pwd=1234' http://<交换机IP>/login
-curl -b ck -F 'file=@rtlplayground-*.bin' http://<交换机IP>/upload
+curl -b ck -F 'uploadedfile=@rtlplayground-*.bin' http://<交换机IP>/upload
 ```
 
 > ⚠️ **刷机过程中绝对不要断电。** RTL8373 的启动 ROM 只从 SPI Flash 取镜像，变砖只能拆机用编程器（CH341A + SOIC-8 夹子）救。
 >
-> ✅ 网页刷机**不会**冲掉配置和主题：固件写在 `0x80000` 起的暂存区，配置在 `0x70000`，主题在 `0x100000`。
+> ✅ 网页刷机**不会**冲掉配置和主题：固件写在 `0x80000` 起的暂存区，配置在 `0x70000`。
 
-## 🎨 主题上传
+## 🎨 自定义 CSS 主题包（可选）
 
-主题就是一段纯 CSS，通过后台右上角 **🎨** 按钮上传，上传完刷新即生效。
+除内置双主题外，固件保留了 CSS 主题包上传口：后台的 🎨 按钮，或命令行的 `POST /theme?crc=…`。它只往页面追加一段 CSS（可选换肤），不改固件。
 
-**限制与注意事项**
-
-- 文件 ≤ **4608 字节**，超过会被固件直接拒绝（HTTP 400）
+- 文件 ≤ **4608 字节**（`THEME_SAFE_LEN`），超过会被固件直接拒绝
 - 必须是 `multipart/form-data` 表单上传；直接 POST 裸文件会 400
-- 主题样式**追加**在内置样式之后，覆盖内置规则需要 `!important`
-- 不要引用外部图片/字体，设备访问不到外网
-- 主题存在 SPI Flash 的 `0x100000` 起、48 KB 空间里，**和固件、配置互不影响**，刷机不会冲掉
+- 样式**追加**在内置样式之后，覆盖内置规则需要 `!important`
+- 不要引用外部图片 / 字体，设备访问不到外网
+- 存在 SPI Flash `0x100000` 起、48 KB 空间里，**和固件、配置互不影响**，刷机不会冲掉
+- 完整双主题（约 110 KB）远超上传上限，随固件编译内置，源码见主题仓 `theme/kids.css`
 
-**参考文件**
-
-| 文件 | 用途 |
-|---|---|
-| [`doc/themes/7018-2.5G-themes.css`](doc/themes/7018-2.5G-themes.css) | 本机在用的完整双主题，拿来改最省事 |
-| [`doc/themes/example.css`](doc/themes/example.css) | 最小骨架，带分区注释 |
-
-拿 `7018-2.5G-themes.css` 起手的话，改这几处就能换风格：
-
-```css
-/* 1. 换配色：只改变量，其它地方自动跟着变 */
-:root[data-theme="night"]{
-  --bg:#1a1625;  --panel:#231d33;  --ac:#e88a4a;  --fg:#f0e8d9;
-}
-
-/* 2. 换导航图标：每条 #nv-xxx > span:last-child::before 对应一个菜单项 */
-html[data-theme="night"] #nv-dash>span:last-child::before{content:"🏰 "}
-
-/* 3. 换卡片徽章：.card:nth-of-type(10n+N)::before 是第 N 张卡的角标 */
-html[data-theme="night"] .card:nth-of-type(10n+1)::before{content:"🎃"}
-```
-
+最小骨架见 [`doc/themes/example.css`](doc/themes/example.css)（带分区注释）。
 
 命令行上传：
 
